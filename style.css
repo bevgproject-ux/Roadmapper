@@ -4,5 +4,46 @@
 .field-error{color:#ac5147;font-size:11px;line-height:1.5}
 .setup-steps{display:flex;gap:6px;margin:18px 0 4px;padding:5px;background:#f3f5f9;border-radius:8px}.setup-steps button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:11px;padding:10px 5px}.setup-steps button.active{background:white;box-shadow:0 1px 4px #24324b12}.setup-steps b{border-radius:50%;background:#e7edf8;width:20px;height:20px;display:grid;place-items:center}.setup-steps button.active b{background:#3868e8;color:white}.setup-section{padding:12px 0 16px;border-bottom:1px solid #e6eaf0}.setup-section h3{font-size:13px}.team-presets{margin:15px 0}.team-editor summary{font-size:12px}.team-editor .quiet{margin-top:8px}.field-label{font-size:11px;color:#7a8598;margin:12px 0 8px}.bigdata{background:#c778a7}.resize-handle{position:absolute;top:0;bottom:0;width:9px;padding:0;border:0;border-radius:0;background:transparent;cursor:ew-resize;touch-action:none;z-index:1}.resize-handle.start{left:0}.resize-handle.end{right:0}.resize-handle:after{content:'';display:block;width:2px;height:14px;background:#ffffffbd;border-radius:2px;margin:auto}.resize-handle:hover,.resize-handle:focus-visible{background:#ffffff45;outline:1px solid white;outline-offset:-2px}.bar:has(.resize-handle){padding-left:12px;padding-right:12px}.bar.dragging{box-shadow:0 0 0 2px #254fc2;z-index:5}.print-chart .resize-handle{display:none}
 
-/* Одна правая панель для настроек проекта и участия в модуле. */
-.workspace{grid-template-columns:minmax(0,1fr) 360px}.workspace main{grid-column:1;grid-row:1}.workspace:has(.settings-panel) .settings-panel{grid-column:2;grid-row:1}.workspace:not(:has(.settings-panel)){grid-template-columns:minmax(0,1fr)}.settings-panel{border-right:0;border-left:1px solid #e0e5ec;max-height:calc(100vh - 78px)}.panel-heading{padding:20px 20px 0}.module-settings{padding:0 20px 20px}.module-settings section{border-bottom:1px solid #e6eaf0;padding:8px 0}.module-settings [role=switch]{accent-color:#3868e8}.ondemand-bar{position:absolute;top:15px;left:2%;width:96%;height:30px;border:1px dashed #8793a9;border-radius:5px;background:#f7f9fc;color:#68758c;display:flex;align-items:center;justify-content:center;font-size:10px}.row-label>.chip{display:block;margin-top:7px}.settings-panel .setup-steps{margin-top:0}@media(max-width:700px){.workspace{display:flex;flex-direction:column}.workspace main{order:0}.settings-panel{order:1;width:100%;max-height:none;position:static}}
+/* Левая панель настроек проекта и участия в модуле. */
+.workspace{grid-template-columns:360px minmax(0,1fr)}.workspace main{grid-column:2;grid-row:1}.workspace:has(.settings-panel) .settings-panel{grid-column:1;grid-row:1}.workspace:not(:has(.settings-panel)){grid-template-columns:minmax(0,1fr)}.workspace:not(:has(.settings-panel)) main{grid-column:1}.settings-panel{border-left:0;border-right:1px solid #e0e5ec;max-height:calc(100vh - 78px)}.panel-heading{padding:20px 20px 0}.module-settings{padding:0 20px 20px}.module-settings section{border-bottom:1px solid #e6eaf0;padding:8px 0}.module-settings [role=switch]{accent-color:#3868e8}.ondemand-bar{position:absolute;top:15px;left:2%;width:96%;height:30px;border:1px dashed #8793a9;border-radius:5px;background:#f7f9fc;color:#68758c;display:flex;align-items:center;justify-content:center;font-size:10px}.row-label>.chip{display:block;margin-top:7px}.settings-panel .setup-steps{margin-top:0}@media(max-width:700px){.workspace{display:flex;flex-direction:column}.workspace main{order:1}.settings-panel{order:0;width:100%;max-height:none;position:static}}
+
+/* Структура левого блока карты по ref/ref1.webp. */
+.chart{--label:440px;min-width:1140px}
+.label-columns{display:grid;grid-template-columns:minmax(0,1fr) 80px 100px;align-items:center;gap:12px}
+.chart-head>.label-header{padding:20px;position:sticky;left:0;z-index:6;background:#fff;border-right:1px solid #e2e7ef;font-size:11px;color:#7d899c}
+.label-header>span:nth-child(2),.label-header>span:nth-child(3){text-align:right}
+.row-label{position:sticky;left:0;z-index:5;border-right:1px solid #e2e7ef;background:#fff;padding:14px 20px}
+.chart-row.epic{background:#f2f5f9;min-height:44px}
+.epic>.row-label{background:#f2f5f9}
+.chart-row.module{background:#fafbfd;min-height:56px}
+.module>.row-label{background:#fafbfd}
+.module-heading{display:flex;align-items:center;gap:10px;min-height:24px}
+.hierarchy-mark{color:#8995a8;flex:none;font-size:14px}
+.module-name{min-width:0;flex:1;line-height:1.5;font-size:12px}
+.module-heading>.chip{margin:0;flex:none;font-weight:400;font-size:10px;padding:5px 8px;background:white}
+.row-label .module-note{margin:5px 0 0 24px;font-size:10px}
+.period>.row-label{padding:14px 20px 14px 30px}
+.team-title{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.team-title>div{min-width:0}
+.team-marker{width:9px;height:9px;border-radius:50%;flex:none;margin-top:3px;box-shadow:0 0 0 3px #f5f7fa}
+.team-name{font-size:12px;font-weight:400;color:#44516a;line-height:16px}
+.row-label .team-dates{font-size:9px;line-height:14px;color:#8b95a6;margin:4px 0 0;font-variant-numeric:tabular-nums}
+.duration-cell{font-size:12px;text-align:right;font-weight:400;color:#5e6b80;white-space:nowrap;font-variant-numeric:tabular-nums}
+.status-cell{display:flex;justify-content:flex-end;align-items:center;gap:9px;text-align:right;font-weight:400}
+.progress-value{font-size:13px;color:#44516a;font-variant-numeric:tabular-nums}
+.row-label .progress-caption{margin:4px 0 0;font-size:9px;line-height:14px;white-space:nowrap;color:#8b95a6}
+.progress-ring{width:24px;height:24px;flex:none;transform:rotate(-90deg);fill:none;stroke-width:3}
+.progress-track{stroke:#e5eaf1}
+.progress-fill{stroke:#4e86de;stroke-linecap:round}
+.not-started .progress-fill{stroke:transparent}
+.complete .progress-fill{stroke:#37a58b}
+.complete .progress-value{color:#2e8c76}
+.row-label .warn-text{margin:8px 0 0 19px;font-size:9px;line-height:14px}
+.chart-row.period:hover>.row-label{background:#f8faff}
+.print-chart{--label:500px;min-width:0}
+.print-chart .row-label{position:relative;padding:12px 18px}
+.print-chart .label-header{position:relative;padding:20px 18px}
+.print-chart .team-dates{font-size:10px}
+.print-chart .module-note{font-size:11px}
+.print-chart .chart-row.period:hover>.row-label{background:white}
+@media(max-width:1050px) and (min-width:701px){.workspace{grid-template-columns:320px minmax(0,1fr)}}
