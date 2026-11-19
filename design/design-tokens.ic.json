@@ -1,0 +1,1125 @@
+{
+  "source": {
+    "file": "https://www.figma.com/design/XFvebxoecl7DX4Oxm9GVJO/KURS-v2.-Components",
+    "brand": "IC",
+    "colorCollection": "Mapped",
+    "typographyMode": "desktop"
+  },
+  "colors": {
+    "surfaces/background": {
+      "role": "Фон",
+      "light": {
+        "hex": "#F7F7F8",
+        "rgba": {
+          "r": 0.9686274528503418,
+          "g": 0.9686274528503418,
+          "b": 0.9725490212440491,
+          "a": 1
+        },
+        "alias": "palette/neutral/100"
+      },
+      "dark": {
+        "hex": "#100F12",
+        "rgba": {
+          "r": 0.062745101749897,
+          "g": 0.05882352963089943,
+          "b": 0.07058823853731155,
+          "a": 1
+        },
+        "alias": "palette/neutral/1100"
+      }
+    },
+    "surfaces/surface-1": {
+      "role": "Поверхность",
+      "light": {
+        "hex": "#FFFFFF",
+        "rgba": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 1
+        },
+        "alias": "palette/neutral/white"
+      },
+      "dark": {
+        "hex": "#312C37",
+        "rgba": {
+          "r": 0.1921568661928177,
+          "g": 0.1725490242242813,
+          "b": 0.21568627655506134,
+          "a": 1
+        },
+        "alias": "palette/neutral/900"
+      }
+    },
+    "surfaces/surface-2": {
+      "role": "Поверхность",
+      "light": {
+        "hex": "#F0EEF1",
+        "rgba": {
+          "r": 0.9411764740943909,
+          "g": 0.9333333373069763,
+          "b": 0.9450980424880981,
+          "a": 1
+        },
+        "alias": "palette/neutral/200"
+      },
+      "dark": {
+        "hex": "#494152",
+        "rgba": {
+          "r": 0.2862745225429535,
+          "g": 0.2549019753932953,
+          "b": 0.32156863808631897,
+          "a": 1
+        },
+        "alias": "palette/neutral/800"
+      }
+    },
+    "text/main-on-surface": {
+      "role": "Текст",
+      "light": {
+        "hex": "#070707ED",
+        "rgba": {
+          "r": 0.027450980618596077,
+          "g": 0.027450980618596077,
+          "b": 0.027450980618596077,
+          "a": 0.9300000071525574
+        },
+        "alias": "palette/transparent/black-opacity-093"
+      },
+      "dark": {
+        "hex": "#FFFFFFED",
+        "rgba": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 0.9300000071525574
+        },
+        "alias": "palette/transparent/white-opacity-093"
+      }
+    },
+    "text/secondary-on-surface": {
+      "role": "Второстепенный текст",
+      "light": {
+        "hex": "#07070794",
+        "rgba": {
+          "r": 0.027450980618596077,
+          "g": 0.027450980618596077,
+          "b": 0.027450980618596077,
+          "a": 0.5799999833106995
+        },
+        "alias": "palette/transparent/black-opacity-058"
+      },
+      "dark": {
+        "hex": "#FFFFFF94",
+        "rgba": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 0.5799999833106995
+        },
+        "alias": "palette/transparent/white-opacity-058"
+      }
+    },
+    "primary/main": {
+      "role": "Акцент",
+      "light": {
+        "hex": "#7C28E3",
+        "rgba": {
+          "r": 0.48627451062202454,
+          "g": 0.1568627506494522,
+          "b": 0.8901960849761963,
+          "a": 1
+        },
+        "alias": "palette/primary/600"
+      },
+      "dark": {
+        "hex": "#9C57F1",
+        "rgba": {
+          "r": 0.6117647290229797,
+          "g": 0.34117648005485535,
+          "b": 0.9450980424880981,
+          "a": 1
+        },
+        "alias": "palette/primary/500"
+      }
+    },
+    "error/main": {
+      "role": "Опасность",
+      "light": {
+        "hex": "#E32525",
+        "rgba": {
+          "r": 0.8901960849761963,
+          "g": 0.14509804546833038,
+          "b": 0.14509804546833038,
+          "a": 1
+        },
+        "alias": "palette/error/600"
+      },
+      "dark": {
+        "hex": "#F58181",
+        "rgba": {
+          "r": 0.9607843160629272,
+          "g": 0.5058823823928833,
+          "b": 0.5058823823928833,
+          "a": 1
+        },
+        "alias": "palette/error/500"
+      }
+    }
+  },
+  "typography": {
+    "variables": {
+      "font-size/Body/lg": 16,
+      "font-size/Body/md": 14,
+      "font-size/Body/sm": 12,
+      "font-size/Heading/h1": 48,
+      "font-size/Heading/h2": 40,
+      "font-size/Heading/h3": 32,
+      "font-size/Heading/h4": 24,
+      "font-size/Heading/h5": 20,
+      "font-size/Heading/h6": 18,
+      "font-size/Label/lg": 14,
+      "font-size/Label/md": 12,
+      "font-size/Label/sm": 10,
+      "font-size/Label/xlg": 16,
+      "font-size/Subtitle/lg": 18,
+      "font-size/Subtitle/md": 16,
+      "font-size/Subtitle/sm": 14,
+      "font-size/Subtitle/xlg": 21,
+      "font-weight/bold": 700,
+      "font-weight/extrabold": 800,
+      "font-weight/light": 300,
+      "font-weight/medium": 500,
+      "font-weight/regular": 400,
+      "line-height/Body/lg": 20,
+      "line-height/Body/md": 18,
+      "line-height/Body/sm": 16,
+      "line-height/Heading/h1": 52,
+      "line-height/Heading/h2": 44,
+      "line-height/Heading/h3": 38,
+      "line-height/Heading/h4": 28,
+      "line-height/Heading/h5": 24,
+      "line-height/Heading/h6": 22,
+      "line-height/Label/lg": 16,
+      "line-height/Label/md": 14,
+      "line-height/Label/sm": 12,
+      "line-height/Label/xlg": 18,
+      "line-height/Subtitle/lg": 20,
+      "line-height/Subtitle/md": 18,
+      "line-height/Subtitle/sm": 16,
+      "line-height/Subtitle/xlg": 28,
+      "tracking/Body/lg": 0,
+      "tracking/Body/md": 0,
+      "tracking/Body/sm": 0,
+      "tracking/Heading/h1": 0,
+      "tracking/Heading/h2": 0,
+      "tracking/Heading/h3": 0,
+      "tracking/Heading/h4": 0,
+      "tracking/Heading/h5": 0,
+      "tracking/Heading/h6": 0,
+      "tracking/Label/lg": 0,
+      "tracking/Label/md": 0,
+      "tracking/Label/sm": 0,
+      "tracking/Label/xlg": 0,
+      "tracking/Subtitle/lg": 0,
+      "tracking/Subtitle/md": 0,
+      "tracking/Subtitle/sm": 0,
+      "typography/font-family": "Moscow Sans W"
+    },
+    "styles": {
+      "Heading/h1": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 48,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 52
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Heading/h1",
+          "fontSize": "font-size/Heading/h1",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Heading/h1",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Heading/h2": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 40,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 44
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Heading/h2",
+          "fontSize": "font-size/Heading/h2",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Heading/h2",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Heading/h3": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 32,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 38
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Heading/h3",
+          "fontSize": "font-size/Heading/h3",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Heading/h3",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Heading/h4": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 24,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 28
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Heading/h4",
+          "fontSize": "font-size/Heading/h4",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Heading/h4",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Heading/h5": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 20,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 24
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Heading/h5",
+          "fontSize": "font-size/Heading/h5",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Heading/h5",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Heading/h6": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 18,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 22
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Heading/h6",
+          "fontSize": "font-size/Heading/h6",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Heading/h6",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Subtitle/xlg": {
+        "fontName": {
+          "family": "Moscow Sans",
+          "style": "Regular"
+        },
+        "fontSize": 21,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 28
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/lg",
+          "fontSize": "font-size/Subtitle/xlg",
+          "lineHeight": "line-height/Subtitle/xlg",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Subtitle/xlg-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 21,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 28
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/lg",
+          "fontSize": "font-size/Subtitle/xlg",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Subtitle/xlg",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Subtitle/lg": {
+        "fontName": {
+          "family": "Moscow Sans",
+          "style": "Regular"
+        },
+        "fontSize": 18,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 20
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/lg",
+          "fontSize": "font-size/Subtitle/lg",
+          "lineHeight": "line-height/Subtitle/lg",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Subtitle/lg-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 18,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 20
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/lg",
+          "fontSize": "font-size/Subtitle/lg",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Subtitle/lg",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Subtitle/md": {
+        "fontName": {
+          "family": "Moscow Sans",
+          "style": "Regular"
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 18
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/md",
+          "fontSize": "font-size/Subtitle/md",
+          "lineHeight": "line-height/Subtitle/md",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Subtitle/md-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 18
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/md",
+          "fontSize": "font-size/Subtitle/md",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Subtitle/md",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Subtitle/sm": {
+        "fontName": {
+          "family": "Moscow Sans",
+          "style": "Regular"
+        },
+        "fontSize": 14,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 16
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/sm",
+          "fontSize": "font-size/Subtitle/sm",
+          "lineHeight": "line-height/Subtitle/sm",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Body/lg": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 20
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 8,
+        "paragraphIndent": 0,
+        "variables": {
+          "fontSize": "font-size/Body/lg",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Subtitle/lg",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Body/md": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 14,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 18
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "fontSize": "font-size/Body/md",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Body/md",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Body/md-mono-num": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 14,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 18
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Body/md",
+          "fontSize": "font-size/Body/md",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Body/md",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Body/sm": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 12,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 16
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "fontSize": "font-size/Body/sm",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Body/sm",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Label/xlg": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 18
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/xlg",
+          "fontSize": "font-size/Label/xlg",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/xlg",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Label/xlg-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 16,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 18
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/xlg",
+          "fontSize": "font-size/Label/xlg",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/xlg",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Label/lg": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 14,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 16
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/lg",
+          "fontSize": "font-size/Label/lg",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/lg",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Label/lg-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 14,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 16
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/lg",
+          "fontSize": "font-size/Label/lg",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/lg",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Label/md": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 12,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 14
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/md",
+          "fontSize": "font-size/Label/md",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/md",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Label/md-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 12,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 14
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/md",
+          "fontSize": "font-size/Label/md",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/md",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Label/sm": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 10,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 12
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/sm",
+          "fontSize": "font-size/Label/sm",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/sm",
+          "fontWeight": "font-weight/regular"
+        }
+      },
+      "Label/sm-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 10,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 12
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Label/sm",
+          "fontSize": "font-size/Label/sm",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Label/sm",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Subtitle/sm-bold": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Bold"
+        },
+        "fontSize": 14,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 16
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Subtitle/sm",
+          "fontSize": "font-size/Subtitle/sm",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Subtitle/sm",
+          "fontWeight": "font-weight/bold"
+        }
+      },
+      "Body/sm-mono-num": {
+        "fontName": {
+          "family": "Moscow Sans W",
+          "style": "Regular"
+        },
+        "fontSize": 12,
+        "lineHeight": {
+          "unit": "PIXELS",
+          "value": 16
+        },
+        "letterSpacing": {
+          "unit": "PIXELS",
+          "value": 0
+        },
+        "textCase": "ORIGINAL",
+        "textDecoration": "NONE",
+        "paragraphSpacing": 0,
+        "paragraphIndent": 0,
+        "variables": {
+          "letterSpacing": "tracking/Body/sm",
+          "fontSize": "font-size/Body/sm",
+          "fontFamily": "typography/font-family",
+          "lineHeight": "line-height/Body/sm",
+          "fontWeight": "font-weight/regular"
+        }
+      }
+    }
+  },
+  "radii": {
+    "unit": "px",
+    "variables": {
+      "radius/none": 0,
+      "radius/1": 1,
+      "radius/2": 2,
+      "radius/4": 4,
+      "radius/6": 6,
+      "radius/8": 8,
+      "radius/10": 10,
+      "radius/12": 12,
+      "radius/16": 16,
+      "radius/20": 20,
+      "radius/24": 24,
+      "radius/full": 9999
+    }
+  },
+  "spacing": {
+    "unit": "px",
+    "baseStep": {
+      "value": 4,
+      "variable": null,
+      "source": "https://www.figma.com/design/XFvebxoecl7DX4Oxm9GVJO/KURS-v2.-Components?node-id=6181-16812",
+      "note": "4 px указаны как базовое значение на странице Spacing. Отдельная переменная для шага отсутствует. spacing/4 входит в шкалу отступов."
+    },
+    "variables": {
+      "spacing/none": 0,
+      "spacing/1": 1,
+      "spacing/2": 2,
+      "spacing/4": 4,
+      "spacing/6": 6,
+      "spacing/8": 8,
+      "spacing/10": 10,
+      "spacing/11": 11,
+      "spacing/12": 12,
+      "spacing/14": 14,
+      "spacing/16": 16,
+      "spacing/18": 18,
+      "spacing/20": 20,
+      "spacing/24": 24,
+      "spacing/28": 28,
+      "spacing/32": 32,
+      "spacing/36": 36,
+      "spacing/40": 40,
+      "spacing/48": 48,
+      "spacing/52": 52,
+      "spacing/56": 56,
+      "spacing/60": 60,
+      "spacing/64": 64,
+      "spacing/72": 72,
+      "spacing/80": 80,
+      "spacing/86": 86,
+      "spacing/full": 9999
+    }
+  },
+  "buttons": {
+    "allowedVariants": [
+      "Neutral"
+    ],
+    "defaultVariant": "Neutral",
+    "variants": {
+      "Neutral": {
+        "styles": {
+          "filled": {
+            "backgroundToken": "appearance.colors.buttonFill",
+            "hoverBackgroundToken": "appearance.colors.buttonHover",
+            "foregroundToken": "appearance.colors.buttonText",
+            "borderToken": "appearance.colors.buttonBorder"
+          },
+          "quiet": {
+            "backgroundToken": "appearance.colorOverrides.surfaces/surface-2",
+            "hoverBackgroundToken": "appearance.colors.quietHover",
+            "foregroundToken": "appearance.colorOverrides.text/main-on-surface"
+          }
+        }
+      }
+    },
+    "button": {
+      "radiusToken": "radii.variables.radius/full",
+      "shape": "pill",
+      "defaultStyle": "filled",
+      "minHeightToken": "spacing.variables.spacing/40",
+      "horizontalPaddingToken": "spacing.variables.spacing/20"
+    },
+    "iconButton": {
+      "radiusToken": "radii.variables.radius/full",
+      "shape": "circle",
+      "aspectRatio": "1 / 1",
+      "defaultStyle": "filled",
+      "minHeightToken": "spacing.variables.spacing/40",
+      "sizeToken": "spacing.variables.spacing/40"
+    }
+  },
+  "appearance": {
+    "source": "Настройки проекта IC по приложенным референсам Sana Web. Значения светлой темы подобраны по референсам, тёмная тема адаптирована для проекта.",
+    "colorOverrides": {
+      "surfaces/background": {
+        "light": "#FFFFFF",
+        "dark": "#171717"
+      },
+      "surfaces/surface-1": {
+        "light": "#F7F7F7",
+        "dark": "#202020"
+      },
+      "surfaces/surface-2": {
+        "light": "#EFEFEF",
+        "dark": "#292929"
+      },
+      "text/main-on-surface": {
+        "light": "#141414",
+        "dark": "#F5F5F5"
+      },
+      "text/secondary-on-surface": {
+        "light": "#646464",
+        "dark": "#B3B3B3"
+      },
+      "primary/main": {
+        "light": "#141414",
+        "dark": "#F5F5F5"
+      }
+    },
+    "colors": {
+      "buttonFill": {
+        "light": "#141414",
+        "dark": "#141414"
+      },
+      "buttonHover": {
+        "light": "#303030",
+        "dark": "#303030"
+      },
+      "buttonText": {
+        "light": "#FFFFFF",
+        "dark": "#FFFFFF"
+      },
+      "buttonBorder": {
+        "light": "#141414",
+        "dark": "#777777"
+      },
+      "quietHover": {
+        "light": "#E4E4E4",
+        "dark": "#383838"
+      },
+      "modalSurface": {
+        "light": "#FFFFFF",
+        "dark": "#242424"
+      },
+      "overlay": {
+        "light": "#00000038",
+        "dark": "#00000080"
+      },
+      "divider": {
+        "light": "#E8E8E8",
+        "dark": "#383838"
+      },
+      "controlBorder": {
+        "light": "#767676",
+        "dark": "#848484"
+      }
+    },
+    "application": "Для интерфейса используй colorOverrides в первую очередь, затем исходные colors для остальных ролей. Ссылки на токены в конфигурации компонентов указаны как пути через точку."
+  },
+  "modal": {
+    "backgroundToken": "appearance.colors.modalSurface",
+    "overlayToken": "appearance.colors.overlay",
+    "borderToken": "appearance.colors.divider",
+    "radiusPx": 32,
+    "paddingToken": "spacing.variables.spacing/32",
+    "actionGapToken": "spacing.variables.spacing/8",
+    "shadow": {
+      "light": "0 16px 48px #00000024",
+      "dark": "0 16px 48px #00000066"
+    },
+    "actions": {
+      "confirmStyle": "filled",
+      "cancelStyle": "quiet",
+      "closeIconStyle": "quiet"
+    }
+  },
+  "surfaces": {
+    "sidebar": {
+      "backgroundToken": "appearance.colorOverrides.surfaces/surface-1"
+    },
+    "card": {
+      "backgroundToken": "appearance.colorOverrides.surfaces/surface-1",
+      "radiusToken": "radii.variables.radius/16"
+    },
+    "input": {
+      "backgroundToken": "appearance.colorOverrides.surfaces/surface-2",
+      "foregroundToken": "appearance.colorOverrides.text/main-on-surface",
+      "placeholderToken": "appearance.colorOverrides.text/secondary-on-surface",
+      "borderToken": "appearance.colors.controlBorder",
+      "radiusToken": "radii.variables.radius/12"
+    },
+    "divider": {
+      "colorToken": "appearance.colors.divider"
+    }
+  }
+}

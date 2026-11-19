@@ -35,6 +35,33 @@ export function demo() {
   p.epics = ['Контроль доступа','Ситуационный центр'].map((name,e)=>({id:uid(),name,modules:['Рабочее место оператора','Отчеты и события'].map((name,m)=>({id:uid(),name,architecture:m===1,periods:p.teams.map((t,i)=>({id:uid(),teamId:t.id,mode:i===4?'ondemand':i===3?'approx':'exact',start:i===4?'':addDays(start,e*40+m*18+[0,15,10,0][i]),end:i===4?'':addDays(start,e*40+m*18+[20,48,40,13][i]),duration:2,unit:'weeks',progress:[100,40,25,100,0][i],comment:i===1?'Согласовать передачу макетов':''}))}))}));
   return p;
 }
+function demoEntry(index) {
+  const project=demo();
+  const names=['Единая платформа безопасности','Контроль транспортных узлов','Мониторинг инцидентов'];
+  const epics=[['Контроль доступа','Ситуационный центр'],['Досмотр транспорта','Управление пропусками'],['Обработка событий','Аналитика инцидентов']];
+  const modules=[['Рабочее место оператора','Отчеты и события'],['Проверка документов','Маршруты досмотра'],['Лента инцидентов','Карточка расследования']];
+  project.name=names[index];
+  project.epics.forEach((e,i)=>{e.name=epics[index][i];e.modules.forEach((m,j)=>{m.name=modules[index][j];if(index===2)m.periods.forEach(p=>p.progress=p.mode==='ondemand'?0:Math.max(0,p.progress-20));});});
+  const version=snapshot(project,'Согласованный план');
+  const period=project.epics[0].modules[0].periods[1];
+  period.start=addDays(period.start,3+index*2);period.end=addDays(period.end,3+index*2);period.comment='Перенос после уточнения требований';
+  return {project,versions:[version]};
+}
+export function syncWorkspace(state) {
+  const entry={project:clone(state.project),versions:clone(state.versions)};
+  const projects=(state.projects||[]).map(p=>p.project.id===entry.project.id?entry:clone(p));
+  if(!projects.some(p=>p.project.id===entry.project.id))projects.push(entry);
+  return {...state,schemaVersion:2,activeProjectId:entry.project.id,projects};
+}
+export function prepareWorkspace(saved) {
+  if(saved?.project&&Array.isArray(saved.versions)&&Array.isArray(saved.projects)&&saved.projects.length)return syncWorkspace(saved);
+  const first=saved?.project&&Array.isArray(saved.versions)?{project:clone(saved.project),versions:clone(saved.versions)}:demoEntry(0);
+  return syncWorkspace({...first,projects:[first,demoEntry(1),demoEntry(2)]});
+}
+export function selectWorkspaceProject(state,id) {
+  const workspace=syncWorkspace(state),entry=workspace.projects.find(p=>p.project.id===id);
+  return entry?{...workspace,project:clone(entry.project),versions:clone(entry.versions),activeProjectId:id}:workspace;
+}
 // Отсутствие настроек означает прежнее участие; строки никогда не удаляются.
 export const projectTeams = p => p.teams.filter(t => !(p.disabledTeamIds || []).includes(t.id));
 export const moduleTeams = (p,m) => projectTeams(p).filter(t => !(m.disabledTeamIds || []).includes(t.id));

@@ -47,3 +47,66 @@
 .print-chart .module-note{font-size:11px}
 .print-chart .chart-row.period:hover>.row-label{background:white}
 @media(max-width:1050px) and (min-width:701px){.workspace{grid-template-columns:320px minmax(0,1fr)}}
+
+/* Сворачивание настроек и пользовательские команды. */
+.panel-layout-button{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:6px;background:transparent;color:#718099;border-radius:7px}
+.panel-layout-button:hover{background:#f0f4fa}
+.workspace.panel-collapsed:not(:has(.settings-panel)){grid-template-columns:64px minmax(0,1fr)}
+.workspace.panel-collapsed:not(:has(.settings-panel)) main{grid-column:2}
+.floating-panel-button{position:fixed;top:96px;left:12px;z-index:20;display:grid;place-items:center;width:40px;height:40px;padding:10px;color:#526889;background:#fff;border:1px solid #dfe4ed;border-radius:10px;box-shadow:0 3px 12px #24324b14}
+.panel-layout-button:focus-visible,.floating-panel-button:focus-visible{outline:2px solid #a9bfff;outline-offset:3px}
+.settings-panel .setup-steps{margin-top:0}
+.settings-panel .setup-steps button{padding:10px 6px;font-size:12px}
+.project-name-section>label{margin:0;font-size:13px;font-weight:600;color:#24324b}
+.project-name-section input{font-weight:400;margin-top:6px}
+.custom-team-chip{display:inline-flex;align-items:center;border:1px solid #dfe4ed;border-radius:20px;background:white;max-width:100%}
+.custom-team-chip.active{border-color:#a7bce9;color:#315ed1}
+.custom-team-chip>.chip{border:0;background:transparent;padding-right:5px;overflow-wrap:anywhere;text-align:left}
+.remove-custom-team{padding:0;display:grid;place-items:center;align-self:stretch;min-width:26px;flex:none;border-radius:0 20px 20px 0;font-size:16px;color:#8793a7;background:transparent}
+.remove-custom-team:hover{color:#ac5147;background:#fff0ed}
+.add-team-chip{display:inline-flex;align-items:center;gap:5px;border-style:dashed;color:#61718c}
+.add-team-chip>span{font-size:15px;line-height:12px}
+.new-team-form{padding:0 12px 12px;margin:4px 0 16px;background:#f7f9fc;border:1px solid #e4e9f1;border-radius:8px}
+.new-team-form .row{margin-top:10px}
+.new-team-form button{font-size:12px}
+.new-team-form .field-error{display:block}
+.module-panel-back{margin:8px 8px 0;font-size:12px}
+#project-teams>h3{font-size:13px}
+.edit-custom-team{padding:0;display:grid;place-items:center;align-self:stretch;min-width:24px;flex:none;border-radius:0;background:transparent;color:#8793a7}
+.edit-custom-team:hover{color:#315ed1;background:#edf2ff}
+.map-actions{display:flex;align-items:center;gap:8px;flex:none}
+.prototype-tools{position:fixed;right:20px;bottom:20px;z-index:25;width:252px;padding:0;background:#fff;border:1px solid #dfe4ed;border-radius:10px;box-shadow:0 6px 24px #24324b1c}
+.prototype-tools>summary{padding:13px 15px;font-size:12px;list-style:none;display:flex;align-items:center;gap:8px}
+.prototype-tools>summary::-webkit-details-marker{display:none}
+.prototype-tools>summary:after{content:'⌃';margin-left:auto;color:#8793a7}
+.prototype-tools[open]>summary:after{content:'⌄'}
+.prototype-tools-body{padding:0 14px 14px;display:grid;gap:8px;border-top:1px solid #edf0f5}
+.prototype-tools-body p{font-size:11px;line-height:1.5;color:#7a8598;margin:12px 0 4px}
+.prototype-tools-body button{font-size:12px}
+.top-navigation{position:relative;z-index:30;gap:24px;flex-wrap:nowrap;min-height:78px}
+.navigation-start,.navigation-end{display:flex;align-items:center;gap:20px}
+.navigation-start{min-width:0;flex:1}
+.navigation-end{flex:none}
+.square-logo{width:40px;height:40px;border-radius:8px;flex:none}
+.project-switcher,.account-menu{position:relative;padding:0;border:0;min-width:0}
+.project-switcher>summary,.account-menu>summary{display:flex;align-items:center;gap:12px;list-style:none;border-radius:7px;min-height:40px;padding:8px 10px;font-size:14px;font-weight:500}
+.project-switcher>summary::-webkit-details-marker,.account-menu>summary::-webkit-details-marker{display:none}
+.project-switcher>summary:hover,.account-menu>summary:hover{background:#f3f5f9}
+.project-switcher>summary:focus-visible,.account-menu>summary:focus-visible{outline:2px solid #a9bfff;outline-offset:2px}
+.project-switcher-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px}
+.project-switcher>summary svg{flex:none;color:#7a8598}
+.project-dropdown,.account-dropdown{position:absolute;top:calc(100% + 8px);left:0;width:360px;max-width:calc(100vw - 36px);padding:8px;background:white;border:1px solid #dfe4ed;border-radius:10px;box-shadow:0 12px 32px #24324b24;z-index:40;max-height:420px;overflow:auto}
+.dropdown-caption{padding:9px 12px;font-size:11px;color:#7a8598;font-weight:400}
+.project-option{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:16px;font-size:13px;line-height:1.5;padding:11px 12px}
+.project-option>span:first-child{overflow-wrap:anywhere;min-width:0}
+.project-option.selected{background:#edf2ff;color:#315ed1}
+.create-project-option{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:13px 12px;margin-top:6px;border-top:1px solid #edf0f5;border-radius:0;font-size:13px;color:#315ed1}
+.create-project-button{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}
+.account-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#eef2f8;color:#61718c}
+.account-dropdown{left:auto;right:0;width:220px;padding:18px;display:grid;gap:7px}
+.account-dropdown strong{font-size:13px;font-weight:600}
+.account-dropdown>span{font-size:12px;color:#7a8598}
+@media(max-width:700px){header.top-navigation{flex-wrap:nowrap;padding:14px 16px;gap:12px}.navigation-start,.navigation-end{gap:10px}.project-switcher-name{max-width:220px}.project-switcher>summary{padding:6px;font-size:12px;gap:6px}.account-menu>summary{gap:6px;padding:4px}.account-menu>summary>span:last-child{display:none}.project-dropdown{width:300px;left:-50px}.account-dropdown{width:180px}}
+@media(max-width:480px){.create-project-label{display:none}.create-project-button{width:36px;height:36px;padding:6px;justify-content:center}.square-logo{width:36px;height:36px}.project-switcher-name{max-width:160px}}
+@media(max-width:700px){.map-actions{flex-wrap:wrap}.prototype-tools{right:12px;bottom:12px;width:230px}}
+@media(max-width:700px){.workspace.panel-collapsed{display:grid}.floating-panel-button{top:auto;bottom:20px}}
