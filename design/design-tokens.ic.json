@@ -166,6 +166,19 @@
         },
         "alias": "palette/error/500"
       }
+    },
+    "error/main-hover": {
+      "role": "Наведение на опасное действие",
+      "light": {
+        "hex": "#F58181",
+        "rgba": {
+          "r": 0.9607843160629272,
+          "g": 0.5058823823928833,
+          "b": 0.5058823823928833,
+          "a": 1
+        },
+        "alias": "palette/error/500"
+      }
     }
   },
   "typography": {
@@ -981,6 +994,21 @@
     }
   },
   "buttons": {
+    "outlined": {
+      "background": "transparent",
+      "borderToken": "appearance.colors.buttonFill"
+    },
+    "textOnly": {
+      "hover": "change text colour while keeping the background and icons unchanged",
+      "source": "https://www.figma.com/design/KvoWoYspqX10ilTxSqXvXO?node-id=332-21033",
+      "heightPx": 32,
+      "contentGapPx": 4,
+      "paddingBlockPx": 6,
+      "paddingInlinePx": 12,
+      "paddingInlineOnIconSidePx": 6,
+      "labelPaddingBlockStartPx": 3,
+      "labelPaddingBlockEndPx": 1
+    },
     "allowedVariants": [
       "Neutral"
     ],
@@ -1019,52 +1047,56 @@
     }
   },
   "appearance": {
-    "source": "Настройки проекта IC по приложенным референсам Sana Web. Значения светлой темы подобраны по референсам, тёмная тема адаптирована для проекта.",
+    "source": "Figma, главный экран 329:4836. Светлые значения по слоям макета.",
     "colorOverrides": {
       "surfaces/background": {
         "light": "#FFFFFF",
         "dark": "#171717"
       },
       "surfaces/surface-1": {
-        "light": "#F7F7F7",
+        "light": "#F7F7F8",
         "dark": "#202020"
       },
       "surfaces/surface-2": {
-        "light": "#EFEFEF",
+        "light": "rgba(7,7,7,0.10)",
         "dark": "#292929"
       },
       "text/main-on-surface": {
-        "light": "#141414",
+        "light": "rgba(7,7,7,0.93)",
         "dark": "#F5F5F5"
       },
       "text/secondary-on-surface": {
-        "light": "#646464",
+        "light": "rgba(7,7,7,0.58)",
         "dark": "#B3B3B3"
       },
       "primary/main": {
-        "light": "#141414",
+        "light": "#7C28E3",
         "dark": "#F5F5F5"
       }
     },
     "colors": {
+      "textTertiary": {
+        "light": "color-mix(in srgb, var(--ic-text-secondary-on-surface) 65%, var(--ic-appearance-modalsurface))",
+        "dark": "color-mix(in srgb, var(--ic-text-secondary-on-surface) 65%, var(--ic-appearance-modalsurface))"
+      },
       "buttonFill": {
-        "light": "#141414",
+        "light": "#201A28",
         "dark": "#141414"
       },
       "buttonHover": {
-        "light": "#303030",
+        "light": "#383340",
         "dark": "#303030"
       },
       "buttonText": {
-        "light": "#FFFFFF",
+        "light": "rgba(255,255,255,0.93)",
         "dark": "#FFFFFF"
       },
       "buttonBorder": {
-        "light": "#141414",
+        "light": "#201A28",
         "dark": "#777777"
       },
       "quietHover": {
-        "light": "#E4E4E4",
+        "light": "rgba(7,7,7,0.14)",
         "dark": "#383838"
       },
       "modalSurface": {
@@ -1076,7 +1108,7 @@
         "dark": "#00000080"
       },
       "divider": {
-        "light": "#E8E8E8",
+        "light": "#D8D6DC",
         "dark": "#383838"
       },
       "controlBorder": {
@@ -1112,14 +1144,165 @@
       "radiusToken": "radii.variables.radius/16"
     },
     "input": {
-      "backgroundToken": "appearance.colorOverrides.surfaces/surface-2",
+      "backgroundToken": "appearance.colorOverrides.surfaces/background",
       "foregroundToken": "appearance.colorOverrides.text/main-on-surface",
       "placeholderToken": "appearance.colorOverrides.text/secondary-on-surface",
       "borderToken": "appearance.colors.controlBorder",
-      "radiusToken": "radii.variables.radius/12"
+      "hoverBorderToken": "appearance.colors.divider",
+      "focusBorderToken": "appearance.colors.buttonFill",
+      "radiusToken": "radii.variables.radius/full"
     },
     "divider": {
       "colorToken": "appearance.colors.divider"
+    }
+  },
+  "snackbar": {
+    "placement": "bottom-center",
+    "durationMs": 5000,
+    "backgroundToken": "appearance.colors.buttonFill",
+    "foregroundToken": "appearance.colors.buttonText"
+  },
+  "scrollbar": {
+    "thumbSizePx": 8,
+    "insetPx": 2,
+    "thumbColor": "color-mix(in srgb, var(--ic-appearance-divider) 92%, var(--ic-appearance-buttonfill))",
+    "trackColor": "transparent",
+    "visibleDuring": "scrolling",
+    "hideDelayMs": 900,
+    "fadeDurationMs": 400
+  },
+  "chip": {
+    "activeBackgroundToken": "roadmap.colors.chip-hover",
+    "activeBorderToken": "appearance.colors.buttonFill",
+    "projectTeamActiveIndicator": "border and background",
+    "iconLayout": {
+      "source": "https://www.figma.com/design/KvoWoYspqX10ilTxSqXvXO?node-id=331-20683",
+      "contentGapPx": 2,
+      "paddingInlinePx": 8,
+      "iconAreaPx": 16,
+      "labelPaddingInlinePx": 2,
+      "labelPaddingBlockStartPx": 2
+    }
+  },
+  "textField": {
+    "focusedFilledSource": "https://www.figma.com/design/KvoWoYspqX10ilTxSqXvXO?node-id=341-27135",
+    "clearIcon": "icons/clear-field.svg",
+    "clearWhen": "focused and filled",
+    "typography": "body/md (14/18 px)",
+    "labelAndErrorAlignment": "inline-start of the field text",
+    "errorGapToken": "spacing.variables.spacing/4",
+    "requiredError": "same text as the placeholder",
+    "borderToken": "surfaces.input.hoverBorderToken",
+    "borderStates": "transparent at rest; same border on hover, on focus and when hovering the clear button; validation errors use the error border"
+  },
+  "dateField": {
+    "placeholder": "Выберите дату",
+    "opensOn": "click anywhere in the field",
+    "placeholderVisibleUntil": "a date is selected",
+    "calendar": {
+      "reference": "https://www.figma.com/design/KvoWoYspqX10ilTxSqXvXO?node-id=352-2609",
+      "layout": {
+        "sidebarWidthPx": 320,
+        "widthPx": 304,
+        "paddingPx": 12,
+        "headerGapPx": 16,
+        "footerDividerGapPx": 12,
+        "weekRows": 6,
+        "dayDiameterPx": 28,
+        "arrowButtonSizePx": 24,
+        "border": "none",
+        "surfaceToken": "appearance.colors.modalSurface",
+        "radiusToken": "surfaces.card.radiusToken",
+        "shadowToken": "modal.shadow"
+      },
+      "appearance": {
+        "monthHeading": "Full Russian month name and year, with navigation arrows on the right",
+        "typography": {
+          "fontFamilyToken": "typography.variables.typography/font-family",
+          "monthHeading": "body/md (14/18 px), medium",
+          "weekdays": "label/sm (10/12 px)",
+          "daysAndActions": "label/md (12/14 px)"
+        },
+        "navigation": "Centred grey chevrons with the same transparent rest state and hover as the add-release button",
+        "weekOrder": "Monday to Sunday",
+        "weekdayColorToken": "appearance.colors.textTertiary",
+        "weekendColorToken": "colors.error/main",
+        "dayHover": "28 px circle, the same size as the selection and today indicators",
+        "selectedDay": "Black fill with light text",
+        "today": "Black circular outline",
+        "selectedToday": "Black fill and black outline separated by a thin light gap",
+        "footer": "«Удалить» on the left when a date is selected, «Сегодня» always on the right"
+      },
+      "behaviour": {
+        "value": "Date only",
+        "initialMonth": "Selected date's month, or the current month when the field is empty",
+        "close": "Repeat click on the same field, click outside or Escape",
+        "select": "Choose an available day, update the field and close the calendar",
+        "today": "Select today if available, otherwise show the current month",
+        "clear": "«Удалить» clears the field and closes the calendar",
+        "constraints": "Unavailable days cannot be selected. Clearing an obligatory field leaves it subject to required-field validation.",
+        "viewport": "Keep the calendar within the settings panel horizontally and allow internal scrolling when vertical space is limited"
+      }
+    }
+  },
+  "toggle": {
+    "source": "https://www.figma.com/design/KvoWoYspqX10ilTxSqXvXO?node-id=339-27092",
+    "items": [
+      {
+        "label": "Проект",
+        "icon": "icons/project.svg"
+      },
+      {
+        "label": "Модули",
+        "icon": "icons/modules.svg"
+      }
+    ],
+    "dimensions": {
+      "height": 40,
+      "gap": 6,
+      "padding": 2,
+      "radius": 22
+    },
+    "states": {
+      "trackBackgroundToken": "appearance.colorOverrides.surfaces/background",
+      "inactiveForegroundToken": "appearance.colorOverrides.text/main-on-surface",
+      "inactiveHoverBackgroundToken": "appearance.colorOverrides.surfaces/surface-2",
+      "inactivePressedBackgroundToken": "toggle.states.inactiveHoverBackgroundToken",
+      "activeBackgroundToken": "appearance.colors.buttonFill",
+      "activeForegroundToken": "appearance.colors.buttonText",
+      "activeHoverBackgroundToken": "appearance.colors.buttonHover",
+      "activePressedBackgroundToken": "toggle.states.activeHoverBackgroundToken"
+    }
+  },
+  "roadmap": {
+    "source": "https://www.figma.com/design/KvoWoYspqX10ilTxSqXvXO?node-id=329-4836",
+    "colors": {
+      "chip-hover": "rgba(7,7,7,0.05)",
+      "logo": "#070707",
+      "selected": "#E4EAFD",
+      "selected-foreground": "#3253B0",
+      "row-toner": "rgba(7,7,7,0.03)",
+      "backend": "#7C28E3",
+      "frontend": "#016EFF",
+      "design": "#E32525",
+      "analytics": "#089E17",
+      "backend-unstarted": "#CBA5F8"
+    },
+    "dimensions": {
+      "sidebar-width": 320,
+      "header-height": 64,
+      "page-padding": 24,
+      "section-gap": 32,
+      "tab-padding": 2,
+      "map-label-width": 320,
+      "map-caption-height": 32,
+      "map-header-height": 64,
+      "map-day-width": 28,
+      "epic-row-height": 56,
+      "module-row-height": 56,
+      "period-row-height": 44,
+      "bar-height": 32,
+      "progress-size": 20
     }
   }
 }

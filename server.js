@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.otf': 'font/otf', '.svg': 'image/svg+xml' };
 http.createServer(async (req, res) => {
   try {
     const name = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const target = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
-    if (!target.startsWith(root + path.sep) || !['.html', '.js', '.css'].includes(path.extname(target))) {
+    if (!target.startsWith(root + path.sep) || !Object.hasOwn(types, path.extname(target)) || path.extname(target) === '.json') {
       res.writeHead(404).end('Not found'); return;
     }
     const data = await readFile(target);
