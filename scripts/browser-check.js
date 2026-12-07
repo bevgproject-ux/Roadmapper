@@ -63,14 +63,55 @@ try {
   await click(`[data-action=switch-project][data-id="${activeDemo}"]`);
   await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
   assert.equal(await evaluate('document.querySelector(".day-cell").getBoundingClientRect().width'),28);
-  assert.equal(await evaluate('getComputedStyle(document.querySelector("#scale-view")).borderTopColor'),'rgba(0, 0, 0, 0)');
-  await run('const scale=document.querySelector("#scale-view");scale.value="full";scale.dispatchEvent(new Event("change",{bubbles:true}));');
-  assert.equal(await evaluate('document.querySelectorAll(".day-cell").length'),0);
-  await run('const scale=document.querySelector("#scale-view");scale.value="month";scale.dispatchEvent(new Event("change",{bubbles:true}));');
+  await click('[data-action=map-scale][data-id=quarter]');
+  assert.equal(await evaluate('document.querySelector(".quarter-scale .quarter-band").textContent.includes("квартал")'),true);
+  assert.equal(await evaluate('document.querySelector("[data-id=quarter]").getAttribute("aria-pressed")'),'true');
+  const quarterWidth=await evaluate('document.querySelector(".map-panel .chart").getBoundingClientRect().width');
+  await click('[data-action=map-scale][data-id=full]');
+  assert.equal(await evaluate('document.querySelectorAll(".day-cell,.quarter-band").length'),0);
+  assert.ok(await evaluate('document.querySelector(".map-panel .chart").getBoundingClientRect().width')<quarterWidth);
+  await click('[data-action=map-scale][data-id=month]');
   assert.ok(await evaluate('document.querySelectorAll(".day-cell").length>0'));
+  assert.ok(await evaluate(`Array.from(document.querySelectorAll('#project-teams .chip .team-marker')).every(marker=>{
+    const css=getComputedStyle(marker);
+    return css.width==='8px'&&css.height==='8px'&&css.boxShadow==='none';
+  })`));
 
   await waitFor('Array.from(document.images).every(img=>img.complete&&img.naturalWidth>0)');
   assert.ok(await evaluate('Array.from(document.images).every(img=>img.width===img.naturalWidth&&img.height===img.naturalHeight)'));
+  assert.deepEqual(await evaluate(`(()=>{
+    const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+    const [range,duration]=['.roadmap-range [data-range-label]','.roadmap-range [data-duration]'].map(rect);
+    return {
+      treeWidth:rect('.chart-head .label-header').width,
+      rowHeight:rect('.chart-row.period').height,
+      headerHeight:rect('.chart-head').height,
+      timelineInset:rect('.chart-head .timeline').left-rect('.chart-head .label-header').right,
+      durationUnderRange:duration.top>=range.bottom,
+      epicColor:getComputedStyle(document.querySelector('.epic .roadmap-object')).backgroundColor
+    };
+  })()`),{treeWidth:559,rowHeight:42,headerHeight:63,timelineInset:8,durationUnderRange:true,epicColor:'rgb(32, 26, 40)'});
+  assert.deepEqual(await evaluate(`(()=>{
+    const panel=document.querySelector('.map-panel');
+    const header=panel.querySelector('.chart-head');
+    const epic=panel.querySelector('.epic .roadmap-object');
+    const button=panel.querySelector('[data-action=add-epic]');
+    const style=getComputedStyle(panel);
+    return {
+      border:[style.borderTopWidth,style.borderTopColor],
+      radius:style.borderTopLeftRadius,
+      shadow:style.boxShadow,
+      headerDivider:getComputedStyle(header).borderBottomColor,
+      buttonHeight:button.getBoundingClientRect().height,
+      epicInset:epic.getBoundingClientRect().top-epic.closest('.chart-row').getBoundingClientRect().top,
+      epicHeight:epic.getBoundingClientRect().height,
+      caption:!!panel.querySelector('.map-caption')
+    };
+  })()`),{
+    border:['1px','rgb(216, 214, 220)'],radius:'20px',
+    shadow:'rgba(7, 7, 7, 0.03) 0px 4px 8px 0px',headerDivider:'rgb(173, 171, 176)',
+    buttonHeight:32,epicInset:2,epicHeight:40,caption:false
+  });
   await shot('roadmap-figma-desktop.png');
   // Заполненная, наведенная и нажатая кнопка используют разные состояния.
   const primary='.create-project-button';
@@ -84,38 +125,47 @@ try {
   assert.ok(await evaluate('document.activeElement.matches(".project-option")'));
   await key('End');assert.ok(await evaluate('document.activeElement.matches(".create-project-option")'));
   await key('Escape');assert.ok(await evaluate('!document.querySelector(".project-switcher").open&&document.activeElement.matches(".project-switcher summary")'));
-  // Обе вкладки используют один цвет для hover и pressed.
-  for(const selector of ['#settings-tab-project','#settings-tab-modules']){
-    const color=()=>evaluate(`getComputedStyle(document.querySelector('${selector}')).backgroundColor`);
-    await forceState(selector,['hover']);
-    const hover=await color();
-    if(selector==='#settings-tab-project')assert.equal(hover,'rgb(56, 51, 64)');
-    await forceState(selector,['active']);
-    assert.equal(await color(),hover);
-    await forceState(selector,[]);
-  }
-  // Вкладки: стрелка перемещает фокус, Enter активирует раздел.
-  await focus('#settings-tab-project');await key('ArrowRight');assert.equal(await evaluate('document.activeElement.id'),'settings-tab-modules');await key('Enter');
-  await waitFor('document.querySelector("#settings-tab-modules").getAttribute("aria-selected")==="true"');
+  assert.deepEqual(await evaluate(`(()=>{
+    const heading=document.querySelector('#settings-title');
+    const style=getComputedStyle(heading);
+    return [heading.textContent,style.fontSize,style.lineHeight,style.fontWeight];
+  })()`),['Настройки проекта','18px','20px','700']);
+  const inMap=(selector)=>evaluate(`getComputedStyle(document.querySelector('${selector}')).backgroundColor`);
+  const periodSelector='.map-panel .chart-row.period';
+  const moduleSelector='.map-panel .chart-row.module .roadmap-object';
+  await forceState(periodSelector,['hover']);
+  assert.equal(await inMap(periodSelector),await inMap(periodSelector+' > .row-label'));
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('${periodSelector} .bar')).filter`),'brightness(0.92)');
+  await forceState(periodSelector,[]);
+  const moduleBackground=await inMap(moduleSelector);
+  await forceState(moduleSelector,['hover']);
+  assert.equal(await inMap(moduleSelector),moduleBackground);
+  await forceState(moduleSelector,[]);
+  const moduleArrow='.map-panel button.roadmap-module-arrow';
+  const arrowBackground=await inMap(moduleArrow);
+  await forceState(moduleArrow,['hover']);
+  assert.notEqual(await inMap(moduleArrow),arrowBackground);
+  await forceState(moduleArrow,[]);
   const versionsBefore=(await read()).versions.length;
-  // Эталон: обязательное имя и подтверждение просмотра предупреждений.
+  // Для сохранения эталона достаточно имени.
   const snapshot='[data-action=snapshot]';
   await focus(snapshot);await click(snapshot);await waitFor('!!document.querySelector("dialog[open]")');
-  assert.equal(await evaluate('document.activeElement.id'),'dialog-name');assert.ok(await evaluate('document.querySelector(".dialog-confirm").disabled'));
+  assert.equal(await evaluate('document.activeElement.id'),'dialog-name');
+  assert.equal(await evaluate('document.querySelector(".dialog-acknowledgement,.dialog-warnings")'),null);
+  await setField('#dialog-name','');await focus('.dialog-cancel');
+  assert.ok(await evaluate('document.querySelector(".dialog-confirm").disabled&&document.querySelector("#dialog-name").getAttribute("aria-invalid")==="true"'));
   await forceState('.dialog-confirm',['hover']);assert.equal(await evaluate('getComputedStyle(document.querySelector(".dialog-confirm")).backgroundColor'),'rgba(7, 7, 7, 0.1)');await forceState('.dialog-confirm',[]);
-  await setField('#dialog-name','');await focus('.dialog-cancel');assert.ok(await evaluate('document.querySelector("#dialog-name").getAttribute("aria-invalid")==="true"'));
-  await setField('#dialog-name','Контрольная версия');await click('.dialog-acknowledgement input');
+  await setField('#dialog-name','Контрольная версия');
   await focus('.dialog-confirm');await key('Tab');assert.ok(await evaluate('document.activeElement.matches(".dialog-close")'));
   await key('Tab',true);assert.ok(await evaluate('document.activeElement.matches(".dialog-confirm")'));
   await shot('roadmap-components-dialog.png');await key('Escape');
   assert.equal((await read()).versions.length,versionsBefore);assert.ok(await evaluate('document.activeElement.matches("[data-action=snapshot]")'));
-  await click(snapshot);await setField('#dialog-name','Контрольная версия');await click('.dialog-acknowledgement input');await confirmDialog();
+  await click(snapshot);await setField('#dialog-name','Контрольная версия');await confirmDialog();
   assert.equal((await read()).versions.length,versionsBefore+1);
   // Создание, ошибка, отмена переименования и удаления пользовательской команды.
-  await click('#settings-tab-project');
   const addTeam='[data-action=add-team]';
   const hasTeamForm=()=>evaluate('!!document.querySelector(".new-team-form")');
-  for(const target of ['.project-name-section h3','.project-name-section input','#scale-view']){
+  for(const target of ['.project-name-section h3','.project-name-section input','[data-action=map-scale][data-id=month]']){
     await click(addTeam);
     await click(target);
     assert.equal(await hasTeamForm(),false);
@@ -128,11 +178,10 @@ try {
   await key('Enter');
   await waitFor('!!document.querySelector("[data-action=edit-team][title]")');
   assert.ok(!(await read()).project.teams.some(t=>t.name==='Тестирование'));
-  await click('#settings-tab-modules');
-  assert.equal(await evaluate('document.querySelector("#settings-tab-project").getAttribute("aria-selected")'),'true');
+  assert.equal(await evaluate('document.querySelector("#settings-title").textContent'),'Настройки проекта');
   await run('document.querySelector("#editor").requestSubmit();');
   const created=(await read()).project.teams.find(t=>t.name==='Тестирование');assert.ok(created);
-  await click('#settings-tab-project');
+  await click('[data-action=toggle-panel]');
   await click(`[data-action=edit-team][data-id="${created.id}"]`);
   assert.ok(await evaluate('document.activeElement.id==="new-team-name"&&document.activeElement.selectionStart===document.activeElement.value.length'));
   assert.ok(await evaluate('Array.from(document.querySelectorAll(".edit-custom-team,.remove-custom-team")).every(el=>el.offsetWidth===el.offsetHeight)'));
@@ -150,26 +199,67 @@ try {
   assert.ok(await evaluate('document.querySelector(".project-name-section input").getAttribute("aria-invalid")==="true"'));
   await setField('.project-name-section input','Проверка компонентов');await run('document.querySelector("#editor").requestSubmit();');
   assert.ok(!(await read()).project.teams.some(t=>t.id===created.id));
-  // Настоящий переключатель: Space меняет участие, фокус остается на нем.
-  await click('[data-action=module-teams]');await focus('.module-settings [role=switch]');
-  const switchId=await evaluate('document.activeElement.dataset.teamId');await key(' ');
-  assert.equal(await evaluate('document.activeElement.dataset.teamId'),switchId);
-  assert.ok(await evaluate('document.activeElement.matches("[role=switch]")&&!document.activeElement.checked'));
-  await key(' ');assert.ok(await evaluate('document.activeElement.checked'));
+  // Изменения состава применяются по кнопке. После перезагрузки сроки и статус возвращаются.
+  const [existingModule]=(await read()).project.epics[0].modules;
+  const [existingPeriod]=existingModule.periods;
+  const moduleMenu=`[data-action=row-menu][data-id="${existingModule.id}"]`;
+  const teamsButton=`[data-action=module-teams][data-id="${existingModule.id}"]`;
+  const openTeams=async()=>{await click(moduleMenu);await click(teamsButton);};
+  const teamSwitch=`[data-map-teams="${existingModule.id}"] [role=switch][data-team-id="${existingPeriod.teamId}"]`;
+  const periodRow=`[data-period="${existingPeriod.id}"]`;
+  assert.equal(await evaluate('document.querySelector(".warnings, .warn-text, .bar.conflict")'),null);
+  await openTeams();await focus(teamSwitch);await key(' ');
+  assert.equal(await evaluate('document.activeElement.checked'),false);
+  assert.ok(await evaluate(`!!document.querySelector('${periodRow}')`));
+  await click('[data-action=cancel-module-teams]');
+  assert.deepEqual((await read()).project.epics[0].modules[0],existingModule);
+  assert.ok(await evaluate(`document.activeElement.matches('${moduleMenu}')`));
+
+  await openTeams();await click(teamSwitch);await click('.map-module-options [type=submit]');
+  assert.equal(await evaluate(`document.querySelector('${periodRow}')`),null);
+  assert.equal(await evaluate(`document.querySelector('[data-bar="${existingPeriod.id}"]')`),null);
+  await run('document.documentElement.dataset.beforeTeamReload="true";');
+  await send('Page.reload');
+  await waitFor(`!document.documentElement.dataset.beforeTeamReload&&!!document.querySelector('${moduleMenu}')`);
+  assert.equal(await evaluate('document.querySelector(".map-module-options")'),null);
+  await openTeams();
+  assert.equal(await evaluate(`document.querySelector('${teamSwitch}').checked`),false);
+  await click(teamSwitch);await click('.map-module-options [type=submit]');
+  assert.deepEqual((await read()).project.epics[0].modules[0].periods,existingModule.periods);
+  assert.equal(await evaluate(`document.querySelector('${periodRow} .roadmap-status').textContent`),'Готово');
   await click('[data-action=toggle-panel]');await shot('roadmap-components-desktop.png');
   // Перенос полосы и изменение края по-прежнему обновляют данные.
   const periodBefore=await evaluate('JSON.parse(localStorage.getItem("living-roadmap-v1")).project.epics[0].modules[0].periods[0]');
   await run('document.querySelector("#app [data-bar]").scrollIntoView({block:"center",inline:"nearest"});');
   const point=await evaluate('(()=>{const r=document.querySelector("#app [data-bar]").getBoundingClientRect();return {x:r.left+Math.min(20,r.width/2),y:r.top+15}})()');
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
-  await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x+45,y:point.y,buttons:1,button:'left'});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x+45,y:point.y,button:'left',clickCount:1});
+  const epicButtonTop=await evaluate('document.querySelector("[data-action=add-epic]").getBoundingClientRect().top');
+  assert.equal(await evaluate('document.querySelector(".label-header .map-preview").textContent'),'');
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x+45,y:point.y,buttons:1,button:'left'});
+  const dragPreview=await evaluate(`(()=>{
+    const preview=document.querySelector('.label-header .map-preview');
+    const button=document.querySelector('[data-action=add-epic]');
+    const position=button.getBoundingClientRect();
+    return {text:preview.textContent,above:preview.getBoundingClientRect().bottom<=position.top,buttonTop:position.top};
+  })()`);
+  assert.match(dragPreview.text,/\d{2}\.\d{2}\.\d{4} → \d{2}\.\d{2}\.\d{4}/);
+  assert.equal(dragPreview.above,true);
+  assert.equal(dragPreview.buttonTop,epicButtonTop);
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x+45,y:point.y,button:'left',clickCount:1});
+  assert.equal(await evaluate('document.querySelector(".label-header .map-preview").textContent'),'');
   const periodAfter=(await read()).project.epics[0].modules[0].periods[0];assert.notEqual(periodAfter.start,periodBefore.start);
+  const expectedStart=periodAfter.start.split('-').reverse().join('.');
+  assert.ok(await evaluate(`document.querySelector('[data-period="${periodAfter.id}"] [data-range-label]').textContent.includes('${expectedStart}')`));
   await focus('#app [data-bar] [data-edge=end]');await key('ArrowRight');assert.notEqual((await read()).project.epics[0].modules[0].periods[0].end,periodAfter.end);
   // Сравнение и недоступный экспорт.
-  await click('#map-tab-compare');assert.ok(await evaluate('document.querySelector("[data-action=print]").disabled'));
+  const setMapMode=value=>run(`const view=document.querySelector('#map-mode');view.value='${value}';view.dispatchEvent(new Event('change',{bubbles:true}));`);
+  await setMapMode('history');
+  assert.match(await evaluate('document.querySelector(".map-caption").textContent'),/Сохраненная раскладка/);
+  await setMapMode('compare');assert.ok(await evaluate('document.querySelector("[data-action=print]").disabled'));
   assert.equal(await evaluate('getComputedStyle(document.querySelector("[data-action=print]")).backgroundColor'),'rgba(7, 7, 7, 0.1)');
   assert.ok(await evaluate('!!document.querySelector(".diff tbody")'));
-  await click('#map-tab-work');
+  await setMapMode('work');
   await forceState('[data-action=print]',['hover']);
   assert.deepEqual(await evaluate('(()=>{const style=getComputedStyle(document.querySelector("[data-action=print]"));return [style.backgroundColor,style.borderTopColor];})()'),['rgba(0, 0, 0, 0)','rgb(32, 26, 40)']);
   await forceState('[data-action=print]',[]);
@@ -195,7 +285,7 @@ try {
   const projectName='.project-name-section input';
   assert.ok(await evaluate('["name","scaleStart","scaleEnd"].every(key=>document.querySelector(`#editor [data-key="${key}"]`).value==="")'));
   assert.equal(await evaluate('document.querySelectorAll("#project-teams [aria-pressed=true]").length'),0);
-  assert.equal(await evaluate('getComputedStyle(document.querySelector("#settings-tab-project")).backgroundColor'),'rgb(32, 26, 40)');
+  assert.equal(await evaluate('document.querySelector("#settings-title").textContent'),'Настройки проекта');
   assert.equal(await evaluate(`getComputedStyle(document.querySelector('${projectName}')).borderTopColor`),'rgba(0, 0, 0, 0)');
   assert.ok(await scaleFieldsAreStacked());
   assert.ok(await threeSingleLineChipsInFirstRow());
@@ -400,13 +490,68 @@ try {
   await click(removeSecondRelease);
   await confirmDialog();
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".release-editor .date-field>span")).display'),'none');
+  for(const type of ['design','frontend']){
+    const team=`#project-teams [data-type="${type}"]`;
+    if(await evaluate(`document.querySelector('${team}').getAttribute('aria-pressed')==='false'`))await click(team);
+  }
   await run('document.querySelector("#editor").requestSubmit();');
   assert.equal((await read()).projects.length,savedProjects.length+1);
   const savedProject=(await read()).project;
   assert.equal(savedProject.releaseId,savedProject.releases[0].id);
   assert.match(await evaluate('document.querySelector(".release-line").textContent'),/Контрольный релиз/);
-  assert.equal(await evaluate('document.querySelector("#settings-tab-modules").getAttribute("aria-selected")'),'true');
-  console.log('Проверены: hover/disabled, меню и вкладки с клавиатуры, фокус модалки, ошибки полей, подтверждение предупреждений, отмена и удаление, переключатели, перетаскивание, сравнение, PDF 16:9, проекты и перезагрузка. Страниц PDF:',sizes.length);
+  assert.deepEqual(savedProject.epics,[]);
+  assert.ok(await evaluate('document.activeElement.dataset.key==="mapName"&&!document.querySelector(".settings-panel")'));
+  const nameForm='.map-name-form';
+  await click('[data-action=cancel-map-name]');
+  assert.equal(await evaluate('document.querySelector(".map-name-form")'),null);
+  await click('[data-action=add-epic]');
+  await setField(nameForm+' input','   ');
+  await click(nameForm+' [type=submit]');
+  assert.ok(await evaluate('document.querySelector(".map-name-form input").getAttribute("aria-invalid")==="true"'));
+  await setField(nameForm+' input','  Контрольный эпик  ');
+  await click(nameForm+' [type=submit]');
+  const [epic]=(await read()).project.epics;
+  assert.equal(epic.name,'Контрольный эпик');
+  const epicMenu=`[data-action=row-menu][data-id="${epic.id}"]`;
+  await click(epicMenu);
+  await click(`[data-action=edit-map-name][data-id="${epic.id}"]`);
+  await setField(nameForm+' input','Эпик пилота');
+  await click(nameForm+' [type=submit]');
+  assert.equal((await read()).project.epics[0].name,'Эпик пилота');
+
+  const addModule=`[data-action=add-module][data-id="${epic.id}"]`;
+  await click(addModule);
+  const teamCount=savedProject.teams.filter(t=>!(savedProject.disabledTeamIds||[]).includes(t.id)).length;
+  assert.ok(teamCount>=2);
+  assert.equal(await evaluate('document.querySelectorAll(".map-new-module-teams input:checked").length'),teamCount);
+  await click('.map-new-module-teams input');
+  await click('[data-action=cancel-map-name]');
+  assert.deepEqual((await read()).project.epics[0].modules,[]);
+  await click(addModule);
+  assert.equal(await evaluate('document.querySelectorAll(".map-new-module-teams input:checked").length'),teamCount);
+  await setField(nameForm+' input','  Контрольный модуль  ');
+  await click(nameForm+' [type=submit]');
+  const [module]=(await read()).project.epics[0].modules;
+  assert.equal(module.name,'Контрольный модуль');
+  assert.equal(module.periods.length,teamCount);
+  for(const period of module.periods){
+    const row=`[data-period="${period.id}"]`;
+    await click(row+' [data-action=toggle-range]');
+    assert.equal(await evaluate(`document.querySelector('${row} [data-key=mapStart]').value`),'');
+    for(const [key,value] of [['mapStart','2026-11-25'],['mapEnd','2026-11-26']]){
+      await run(`const field=document.querySelector('${row} [data-key=${key}]');field.value='${value}';field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));`);
+    }
+    assert.ok(await evaluate(`!!document.querySelector('[data-bar="${period.id}"]')`));
+  }
+  await click('[data-action=add-epic]');
+  await click('[data-action=cancel-map-name]');
+  assert.equal((await read()).project.epics.length,1);
+  assert.equal(await evaluate('document.querySelector("dialog[open]")'),null);
+  await click(epicMenu);
+  await click(`[data-action=remove-epic][data-id="${epic.id}"]`);
+  await confirmDialog();
+  assert.equal((await read()).project.epics.length,0);
+  console.log('Проверены: hover/disabled, меню и вкладки с клавиатуры, фокус модалки, ошибки полей, отмена и удаление, переключатели, перетаскивание, сравнение, PDF 16:9, проекты и перезагрузка. Страниц PDF:',sizes.length);
 } finally {
   if(original){await run(`const saved=${JSON.stringify(original)};for(const [key,value] of [['living-roadmap-v1',saved.data],['living-roadmap-v1-backup',saved.backup]]){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}`).catch(()=>{});}
   ws.close();

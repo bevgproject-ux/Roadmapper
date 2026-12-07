@@ -32,7 +32,7 @@ export function demo() {
   p.teams = ['Дизайн','Фронтенд','Бэкенд','Аналитика','Сопровождение'].map((name,i)=>({id:uid(),name,type:['design','frontend','backend','analytics','other'][i]}));
   const start = p.scaleStart;
   p.releases = [{id:uid(),name:'Первый запуск',date:addDays(start,95)}]; p.releaseId = p.releases[0].id;
-  p.epics = ['Контроль доступа','Ситуационный центр'].map((name,e)=>({id:uid(),name,modules:['Рабочее место оператора','Отчеты и события'].map((name,m)=>({id:uid(),name,architecture:m===1,periods:p.teams.map((t,i)=>({id:uid(),teamId:t.id,mode:i===4?'ondemand':i===3?'approx':'exact',start:i===4?'':addDays(start,e*40+m*18+[0,15,10,0][i]),end:i===4?'':addDays(start,e*40+m*18+[20,48,40,13][i]),duration:2,unit:'weeks',progress:[100,40,25,100,0][i],comment:i===1?'Согласовать передачу макетов':''}))}))}));
+  p.epics = ['Контроль доступа','Ситуационный центр'].map((name,e)=>({id:uid(),name,modules:['Рабочее место оператора','Отчеты и события'].map((name,m)=>({id:uid(),name,periods:p.teams.map((t,i)=>({id:uid(),teamId:t.id,mode:i===4?'ondemand':i===3?'approx':'exact',start:i===4?'':addDays(start,e*40+m*18+[0,15,10,0][i]),end:i===4?'':addDays(start,e*40+m*18+[20,48,40,13][i]),duration:2,unit:'weeks',progress:[100,40,25,100,0][i],comment:i===1?'Согласовать передачу макетов':''}))}))}));
   return p;
 }
 function demoEntry(index) {
@@ -76,36 +76,14 @@ export function prepareParticipation(p) {
   }
   return p;
 }
-export function ensureTeamPeriods(p,m) {
+export function ensureTeamPeriods(p,m,{emptyDates=false}={}) {
   for (const t of projectTeams(p)) if (!m.periods.some(x=>x.teamId===t.id)) {
-    m.periods.push({id:uid(),teamId:t.id,mode:'exact',start:p.scaleStart,end:addDays(p.scaleStart,13),duration:2,unit:'weeks',progress:0,comment:''});
+    m.periods.push({id:uid(),teamId:t.id,mode:'exact',start:emptyDates?'':p.scaleStart,end:emptyDates?'':addDays(p.scaleStart,13),duration:2,unit:'weeks',progress:0,comment:''});
   }
 }
 export function toggleParticipation(target, key, id) {
   const ids=target[key] || [];
   target[key]=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];
-}
-export function warnings(p) {
-  const result = [], release = p.releases.find(r=>r.id===p.releaseId);
-  for (const e of p.epics) for (const m of e.modules) {
-    const periods = visiblePeriods(p,m);
-    const designs = periods.filter(x=>p.teams.find(t=>t.id===x.teamId)?.type==='design');
-    const incomplete = designs.some(x=>!x.end);
-    const ends = designs.map(x=>x.end).filter(Boolean).sort();
-    for (const x of periods) {
-      const team = p.teams.find(t=>t.id===x.teamId);
-      const push = message => result.push({periodId:x.id, message, label:`${e.name} / ${m.name} / ${team?.name || ''}`});
-      if (x.start && designs.length && (team?.type==='frontend' || team?.type==='backend'&&!m.architecture)) {
-        if (incomplete) push('Укажи дату окончания дизайна, чтобы проверить старт');
-        if (ends.length && x.start < ends.at(-1)) push(`Старт раньше окончания дизайна ${fmt(ends.at(-1))}`);
-      }
-      if (release) {
-        if (!x.end) push(`Срок относительно релиза «${release.name}» ${fmt(release.date)} оценить нельзя`);
-        else if (x.end > release.date) push(`Окончание позже релиза «${release.name}» ${fmt(release.date)}`);
-      }
-    }
-  }
-  return result;
 }
 export function flatten(p) {
   return p.epics.flatMap(e=>e.modules.flatMap(m=>visiblePeriods(p,m).map(x=>({...x,epic:e.name,module:m.name,moduleId:m.id,team:p.teams.find(t=>t.id===x.teamId)?.name || 'Команда'}))));

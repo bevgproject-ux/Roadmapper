@@ -84,7 +84,7 @@ function addClearButton(field) {
   update();
 }
 
-export function openDialog({title,description='',confirmLabel='Продолжить',input=null,warnings=[],destructive=false}) {
+export function openDialog({title,description='',confirmLabel='Продолжить',input=null,destructive=false}) {
   if(activeDialog)return Promise.resolve(null);
   return new Promise(resolve=>{
     const origin=document.activeElement,previousOverflow=document.body.style.overflow;
@@ -95,22 +95,16 @@ export function openDialog({title,description='',confirmLabel='Продолжи�
     confirm.textContent=confirmLabel;
     if(destructive)confirm.dataset.destructive='true';
     if(description){const p=document.createElement('p');p.className='dialog-description';p.id='ic-dialog-description';p.textContent=description;content.append(p);dialog.setAttribute('aria-describedby',p.id);}
-    if(warnings.length){
-      const heading=document.createElement('h3');heading.textContent=`Активные предупреждения · ${warnings.length}`;content.append(heading);
-      const list=document.createElement('ul');list.className='dialog-warnings';list.tabIndex=0;list.setAttribute('aria-label','Список предупреждений');
-      for(const warning of warnings){const li=document.createElement('li'),name=document.createElement('strong'),message=document.createElement('span');name.textContent=warning.label;message.textContent=warning.message;li.append(name,message);list.append(li);}content.append(list);
-    }
-    let field,acknowledgement;
+    let field;
     if(input){const label=document.createElement('label'),caption=document.createElement('span');label.className='form-field';caption.className='form-field-label';caption.textContent=input.label;label.append(caption);field=document.createElement('input');field.id='dialog-name';field.type='text';field.value=input.value||'';field.required=true;field.maxLength=100;field.autocomplete='off';field.placeholder='Введите название эталона';label.append(field);addClearButton(field);content.append(label);}
-    if(warnings.length){const label=document.createElement('label');label.className='check dialog-acknowledgement';acknowledgement=document.createElement('input');acknowledgement.type='checkbox';acknowledgement.required=true;const text=document.createElement('span');text.textContent='Я просмотрел активные предупреждения';label.append(acknowledgement,text);content.append(label);}
-    const update=()=>{confirm.disabled=!!(field&&!field.value.trim()||acknowledgement&&!acknowledgement.checked);};
+    const update=()=>{confirm.disabled=!!(field&&!field.value.trim());};
     const finish=result=>{
       if(activeDialog!==dialog)return;
       dialog.close();dialog.remove();activeDialog=null;document.body.style.overflow=previousOverflow;
       if(origin?.isConnected)origin.focus({preventScroll:true});resolve(result);
     };
     activeDialog=dialog;
-    form.addEventListener('submit',event=>{event.preventDefault();if(field&&!field.value.trim()){setFieldError(field,field.placeholder);field.focus();return;}if(acknowledgement&&!acknowledgement.checked){acknowledgement.focus();return;}finish(field?field.value.trim():true);});
+    form.addEventListener('submit',event=>{event.preventDefault();if(field&&!field.value.trim()){setFieldError(field,field.placeholder);field.focus();return;}finish(field?field.value.trim():true);});
     form.addEventListener('input',event=>{if(event.target===field)setFieldError(field);update();});
     field?.addEventListener('blur',()=>{if(!field.value.trim())setFieldError(field,field.placeholder);});
     dialog.querySelector('.dialog-cancel').addEventListener('click',()=>finish(null));
@@ -288,7 +282,7 @@ export function decorateControls(root) {
   });
   decorateDateFields(root);
   root.querySelectorAll('nav').forEach(nav=>{
-    const tabs=[...nav.querySelectorAll('[data-action="step"],[data-action^="mode-"]')];if(!tabs.length)return;
+    const tabs=[...nav.querySelectorAll('[role="tab"],[data-action^="mode-"]')];if(!tabs.length)return;
     nav.setAttribute('role','tablist');
     nav.setAttribute('aria-label',nav.classList.contains('setup-steps')?'Настройки проекта':'Вид дорожной карты');
     for(const tab of tabs){const active=tab.classList.contains('active');tab.removeAttribute('aria-current');tab.setAttribute('role','tab');tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;}

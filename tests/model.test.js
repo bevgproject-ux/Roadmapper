@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {approximate,addDays,demo,warnings,changes,snapshot,clone,status,shiftPeriod} from '../model.js';
+import {approximate,addDays,demo,changes,snapshot,clone,status,shiftPeriod} from '../model.js';
 
 test('Приблизительные сроки включают последний день и учитывают короткий месяц',()=>{
   assert.equal(approximate('2027-03-01',1,'weeks'),'2027-03-07');
@@ -9,25 +9,6 @@ test('Приблизительные сроки включают последн�
   assert.equal(approximate('2027-01-31',1,'months'),'2027-02-28');
   assert.equal(approximate('2028-01-31',1,'months'),'2028-02-29');
   assert.equal(addDays('2027-03-28',1),'2027-03-29');
-});
-test('Границы дизайна, несколько дизайнеров и архитектура модуля',()=>{
-  const p=demo();p.releaseId='';const m=p.epics[0].modules[0];p.epics=[{...p.epics[0],modules:[m]}];
-  const [d,f,b,a]=m.periods; f.start=d.end; b.start=addDays(d.end,-1);a.start=d.start;
-  assert.equal(warnings(p).filter(w=>w.periodId===f.id).length,0);
-  assert.equal(warnings(p).filter(w=>w.periodId===b.id).length,1);
-  m.architecture=true;assert.equal(warnings(p).length,0);
-  f.start=addDays(d.end,-1);assert.equal(warnings(p).filter(w=>w.periodId===f.id).length,1);
-  const d2={...d,id:'second',end:addDays(d.end,5)};m.periods.push(d2);f.start=d.end;
-  assert.match(warnings(p).find(w=>w.periodId===f.id).message,/раньше/);
-  d2.end='';assert.ok(warnings(p).some(w=>w.message.includes('Укажи')));
-  m.periods=m.periods.filter(x=>x.teamId!==d.teamId);assert.equal(warnings(p).length,0);
-});
-test('Релиз: день окончания допустим, следующий день дает предупреждение',()=>{
-  const p=demo(),m=p.epics[0].modules[0],x=m.periods[0];
-  x.end=p.releases[0].date;assert.equal(warnings(p).filter(w=>w.periodId===x.id).length,0);
-  x.end=addDays(x.end,1);assert.ok(warnings(p).some(w=>w.periodId===x.id));
-  assert.ok(warnings(p).some(w=>w.message.includes('оценить нельзя')));
-  p.releaseId='';assert.equal(warnings(p).filter(w=>w.periodId===x.id).length,0);
 });
 test('Эталон независим; переименование не удаляет работу; назначение и снятие дат',()=>{
   const p=demo(),s=snapshot(p,'Первый');const id=p.epics[0].modules[0].periods[0].id;
