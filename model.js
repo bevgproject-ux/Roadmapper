@@ -63,11 +63,26 @@ export function selectWorkspaceProject(state,id) {
   return entry?{...workspace,project:clone(entry.project),versions:clone(entry.versions),activeProjectId:id}:workspace;
 }
 // Отсутствие настроек означает прежнее участие; строки никогда не удаляются.
-export const projectTeams = p => p.teams.filter(t => !(p.disabledTeamIds || []).includes(t.id));
+const teamTypeOrder=['design','frontend','backend','analytics'];
+const teamPriority=type=>teamTypeOrder.includes(type)?teamTypeOrder.indexOf(type):teamTypeOrder.length;
+export const projectTeams = p => p.teams.filter(t => !(p.disabledTeamIds || []).includes(t.id))
+  .sort((a,b)=>teamPriority(a.type)-teamPriority(b.type));
 export const moduleTeams = (p,m) => projectTeams(p).filter(t => !(m.disabledTeamIds || []).includes(t.id));
 export function visiblePeriods(p,m) {
   const ids = new Set(moduleTeams(p,m).map(t=>t.id));
-  return m.periods.filter(x=>ids.has(x.teamId)).map(x=>(m.onDemandTeamIds || []).includes(x.teamId)?{...x,mode:'ondemand',start:'',end:''}:x);
+  const periods=m.periods.filter(x=>ids.has(x.teamId));
+  const onDemand=new Set(m.onDemandTeamIds||[]);
+  const isOnDemand=x=>x.mode==='ondemand'||onDemand.has(x.teamId);
+  let start='',end='';
+  for(const x of periods){
+    if(isOnDemand(x)||!x.start||!x.end)continue;
+    if(!start||x.start<start)start=x.start;
+    if(!end||x.end>end)end=x.end;
+  }
+  return periods.map(x=>{
+    const period=isOnDemand(x)?{...x,mode:'ondemand',start,end}:x;
+    return (!period.start||!period.end)&&period.progress?{...period,progress:0}:period;
+  });
 }
 export function prepareParticipation(p) {
   for (const e of p.epics) for (const m of e.modules) {
@@ -76,9 +91,9 @@ export function prepareParticipation(p) {
   }
   return p;
 }
-export function ensureTeamPeriods(p,m,{emptyDates=false}={}) {
+export function ensureTeamPeriods(p,m,{emptyDates=false,singleDay=false}={}) {
   for (const t of projectTeams(p)) if (!m.periods.some(x=>x.teamId===t.id)) {
-    m.periods.push({id:uid(),teamId:t.id,mode:'exact',start:emptyDates?'':p.scaleStart,end:emptyDates?'':addDays(p.scaleStart,13),duration:2,unit:'weeks',progress:0,comment:''});
+    m.periods.push({id:uid(),teamId:t.id,mode:'exact',start:emptyDates?'':p.scaleStart,end:emptyDates?'':singleDay?p.scaleStart:addDays(p.scaleStart,13),duration:2,unit:'weeks',progress:0,comment:''});
   }
 }
 export function toggleParticipation(target, key, id) {

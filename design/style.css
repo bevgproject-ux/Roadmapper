@@ -122,13 +122,15 @@
   --ic-sidebar-background: #F7F7F8;
   --ic-card-background: #F7F7F8;
   --ic-card-radius: 16px;
-  --ic-input-background: #FFFFFF;
+  --ic-input-background: #F7F7F8;
+  --ic-input-on-background: #FFFFFF;
   --ic-input-foreground: rgba(7,7,7,0.93);
   --ic-input-placeholder: rgba(7,7,7,0.58);
   --ic-input-border: #767676;
   --ic-input-hoverborder: #D8D6DC;
   --ic-input-focusborder: #201A28;
   --ic-input-radius: 9999px;
+  --ic-checkbox-checked: rgba(7,7,7,0.93);
   --ic-divider-color: #D8D6DC;
   --ic-modal-radius: 32px;
   --ic-modal-padding: 32px;
@@ -139,6 +141,7 @@
   --ic-roadmap-selected: #E4EAFD;
   --ic-roadmap-selected-foreground: #3253B0;
   --ic-roadmap-row-toner: rgba(7,7,7,0.03);
+  --ic-roadmap-weekend-label: var(--ic-error-main);
   --ic-roadmap-header-divider: #ADABB0;
   --ic-roadmap-tree-shadow: rgba(0,0,0,0.10);
   --ic-roadmap-backend: #7C28E3;
@@ -159,7 +162,7 @@
   --ic-roadmap-epic-row-height: 42px;
   --ic-roadmap-module-row-height: 42px;
   --ic-roadmap-period-row-height: 42px;
-  --ic-roadmap-bar-height: 32px;
+  --ic-roadmap-bar-height: 24px;
   --ic-roadmap-progress-size: 20px;
   --ic-chip-active-background: rgba(7,7,7,0.05);
   --ic-chip-active-border: #201A28;
@@ -176,7 +179,7 @@
   --ic-toggle-gap: 6px;
   --ic-toggle-padding: 2px;
   --ic-toggle-radius: 22px;
-  --ic-toggle-track-background: #FFFFFF;
+  --ic-toggle-track-background: #F7F7F8;
   --ic-toggle-inactive-foreground: rgba(7,7,7,0.93);
   --ic-toggle-inactive-hover-background: rgba(7,7,7,0.10);
   --ic-toggle-inactive-pressed-background: var(--ic-toggle-inactive-hover-background);
@@ -199,7 +202,7 @@
 .setup-steps{display:flex;gap:var(--ic-spacing-6);margin:var(--ic-spacing-18) 0 var(--ic-spacing-4);padding:var(--ic-spacing-4);background:var(--ic-surfaces-background);border-radius:var(--ic-radius-8)}.setup-steps button{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--ic-spacing-6);padding:var(--ic-spacing-10) var(--ic-spacing-4)}.setup-steps b{border-radius:50%;background:var(--ic-surfaces-surface-2);width:20px;height:20px;display:grid;place-items:center}.setup-section{padding:var(--ic-spacing-12) 0 var(--ic-spacing-16);border-bottom:1px solid var(--ic-appearance-divider)}.setup-section h3{font-size:var(--ic-font-size-label-lg)}.team-presets{margin:var(--ic-spacing-14) 0}.team-editor .quiet{margin-top:var(--ic-spacing-8)}.field-label{font-size:var(--ic-font-size-body-sm);color:var(--ic-text-secondary-on-surface);margin:var(--ic-spacing-12) 0 var(--ic-spacing-8)}.bigdata{background:#c778a7}.resize-handle{position:absolute;top:0;bottom:0;width:9px;padding:0;border:0;border-radius:0;background:transparent;cursor:ew-resize;touch-action:none;z-index:1}.resize-handle.start{left:0}.resize-handle.end{right:0}.resize-handle:after{content:'';display:block;width:2px;height:14px;background:#ffffffbd;border-radius:var(--ic-radius-2);margin:auto}.resize-handle:hover,.resize-handle:focus-visible{background:#ffffff45;outline:1px solid var(--ic-surfaces-background);outline-offset:-2px}.bar:has(.resize-handle){padding-left:var(--ic-spacing-12);padding-right:var(--ic-spacing-12)}.bar.dragging{box-shadow:0 0 0 2px var(--ic-primary-main);z-index:5}.print-chart .resize-handle{display:none}
 
 /* Левая панель настроек проекта и участия в модуле. */
-.workspace{grid-template-columns:360px minmax(0,1fr)}.workspace main{grid-column:2;grid-row:1}.workspace:has(.settings-panel) .settings-panel{grid-column:1;grid-row:1}.workspace:not(:has(.settings-panel)){grid-template-columns:minmax(0,1fr)}.workspace:not(:has(.settings-panel)) main{grid-column:1}.settings-panel{border-left:0;border-right:1px solid var(--ic-appearance-divider);max-height:calc(100vh - 78px)}.panel-heading{padding:var(--ic-spacing-20) var(--ic-spacing-20) 0}.module-settings{padding:0 var(--ic-spacing-20) var(--ic-spacing-20)}.module-settings section{border-bottom:1px solid var(--ic-appearance-divider);padding:var(--ic-spacing-8) 0}.module-settings [role=switch]{accent-color:var(--ic-primary-main)}.ondemand-bar{position:absolute;top:15px;left:2%;width:96%;height:30px;border:1px dashed #8793a9;border-radius:var(--ic-radius-4);background:var(--ic-surfaces-surface-1);color:var(--ic-text-secondary-on-surface);display:flex;align-items:center;justify-content:center;font-size:var(--ic-font-size-label-sm)}.row-label>.chip{display:block;margin-top:var(--ic-spacing-6)}.settings-panel .setup-steps{margin-top:0}@media(max-width:700px){.workspace{display:flex;flex-direction:column}.workspace main{order:1}.settings-panel{order:0;width:100%;max-height:none;position:static}}
+.workspace{grid-template-columns:360px minmax(0,1fr)}.workspace main{grid-column:2;grid-row:1}.workspace:has(.settings-panel) .settings-panel{grid-column:1;grid-row:1}.workspace:not(:has(.settings-panel)){grid-template-columns:minmax(0,1fr)}.workspace:not(:has(.settings-panel)) main{grid-column:1}.settings-panel{border-left:0;border-right:1px solid var(--ic-appearance-divider);max-height:calc(100vh - 78px)}.panel-heading{padding:var(--ic-spacing-20) var(--ic-spacing-20) 0}.module-settings{padding:0 var(--ic-spacing-20) var(--ic-spacing-20)}.module-settings section{border-bottom:1px solid var(--ic-appearance-divider);padding:var(--ic-spacing-8) 0}.module-settings [role=switch]{accent-color:var(--ic-primary-main)}.ondemand-bar{position:absolute;z-index:2;top:15px;left:2%;width:96%;height:30px;border:1px dashed #8793a9;border-radius:var(--ic-radius-4);background:var(--ic-surfaces-surface-1);color:var(--ic-text-secondary-on-surface);display:flex;align-items:center;justify-content:center;font-size:var(--ic-font-size-label-sm)}.row-label>.chip{display:block;margin-top:var(--ic-spacing-6)}.settings-panel .setup-steps{margin-top:0}@media(max-width:700px){.workspace{display:flex;flex-direction:column}.workspace main{order:1}.settings-panel{order:0;width:100%;max-height:none;position:static}}
 
 /* Структура левого блока карты по ref/ref1.webp. */
 .chart{--label:440px;min-width:1140px}
@@ -232,7 +235,7 @@
 .not-started .progress-fill{stroke:transparent}
 .complete .progress-fill{stroke:#37a58b}
 .complete .progress-value{color:#2e8c76}
-.chart-row.period:hover>.row-label{background:var(--ic-surfaces-surface-1)}
+.chart-row.period:hover:not(:has(.roadmap-team button:is(.roadmap-range, .roadmap-status):hover))>.row-label{background:var(--ic-surfaces-surface-1)}
 .print-chart{--label:500px;min-width:0}
 .print-chart .row-label{position:relative;padding:var(--ic-spacing-12) var(--ic-spacing-18)}
 .print-chart .label-header{position:relative;padding:var(--ic-spacing-20) var(--ic-spacing-18)}
@@ -520,8 +523,8 @@ nav[role="tablist"] button[aria-selected="true"] { --control-background: var(--i
   --control-hover: var(--ic-toggle-inactive-hover-background);
   --control-pressed: var(--ic-toggle-inactive-pressed-background);
   --control-foreground: var(--ic-toggle-inactive-foreground);
-  min-height: var(--ic-toggle-height);
-  padding-inline: var(--ic-spacing-12);
+  min-height: calc(var(--ic-spacing-32) - 2 * var(--ic-toggle-padding));
+  padding: 0 var(--ic-spacing-12);
   font-size: var(--ic-font-size-body-md);
   font-weight: var(--ic-font-weight-regular);
 }
@@ -549,10 +552,11 @@ input, select, textarea {
   font-weight: var(--ic-font-weight-regular);
   transition: border-color var(--ui-transition), box-shadow var(--ui-transition), background-color var(--ui-transition);
 }
+input:where([type="text"], [type="date"]), select, textarea { background-color: var(--field-fill, var(--ic-input-background)); }
 textarea { resize: vertical; min-height: var(--ic-spacing-72); }
 input::placeholder, textarea::placeholder { color: var(--ic-input-placeholder); opacity: 1; }
 input:enabled:hover, select:enabled:hover, textarea:enabled:hover { border-color: var(--ic-text-main-on-surface); }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--ui-focus); outline-offset: 2px; border-color: var(--ic-text-main-on-surface); }
+input:where(:not([type="checkbox"])):focus, select:focus, textarea:focus { outline: 2px solid var(--ui-focus); outline-offset: 2px; border-color: var(--ic-text-main-on-surface); }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--ic-error-main); }
 input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus, textarea[aria-invalid="true"]:focus { outline-color: var(--ic-error-main); }
 input:is([type="text"], [type="number"], [type="date"]):enabled:not(:hover, :focus, [aria-invalid="true"]),
@@ -738,7 +742,7 @@ button:is(.add-release-button, .date-calendar-arrow) {
 }
 input:disabled, select:disabled, textarea:disabled { border-color: var(--ic-appearance-divider); background: var(--ui-disabled-background); color: var(--ui-disabled-foreground); cursor: not-allowed; }
 input[readonly], textarea[readonly] { background: var(--ic-surfaces-surface-1); color: var(--ic-text-secondary-on-surface); }
-.field-error { display: block; margin-top: var(--ic-spacing-4); color: var(--ic-error-main); font-size: var(--ic-font-size-body-sm); line-height: var(--ic-line-height-body-sm); font-weight: var(--ic-font-weight-regular); }
+.form-field .field-error { display: block; margin-top: var(--ic-spacing-4); color: var(--ic-error-main); font-size: var(--ic-font-size-body-sm); line-height: var(--ic-line-height-body-sm); font-weight: var(--ic-font-weight-regular); }
 .check { gap: var(--ic-spacing-10); align-items: center; font-size: var(--ic-font-size-body-sm); line-height: var(--ic-line-height-body-sm); }
 input[type="checkbox"] {
   appearance: none;
@@ -755,9 +759,12 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 input[type="checkbox"]::after { content: ''; width: 10px; height: 6px; border: solid var(--ic-appearance-buttontext); border-width: 0 0 2px 2px; transform: rotate(-45deg) translateY(-1px); opacity: 0; }
-input[type="checkbox"]:checked { background: var(--ic-primary-main); border-color: var(--ic-primary-main); }
+input[type="checkbox"]:focus { outline: none; }
+input[type="checkbox"]:is(:checked, :indeterminate):enabled {
+  background: var(--ic-checkbox-checked);
+  border-color: var(--ic-checkbox-checked);
+}
 input[type="checkbox"]:checked::after { opacity: 1; }
-input[type="checkbox"]:indeterminate { background: var(--ic-primary-main); border-color: var(--ic-primary-main); }
 input[type="checkbox"]:indeterminate::after { width: 10px; height: 0; transform: none; border-width: 0 0 2px; opacity: 1; }
 input[role="switch"] { width: var(--ic-spacing-40); height: var(--ic-spacing-24); min-height: var(--ic-spacing-24); border-radius: var(--ic-radius-full); background: var(--ic-surfaces-surface-2); }
 input[role="switch"]::after { width: 16px; height: 16px; border: 0; border-radius: var(--ic-radius-full); background: var(--ic-text-secondary-on-surface); opacity: 1; transform: translateX(-8px); transition: transform var(--ui-transition); }
@@ -965,6 +972,7 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
     border-radius: 0;
     box-shadow: none;
     background: var(--ic-roadmap-row-toner);
+    --field-fill: var(--ic-input-on-background);
   }
   .top-navigation:has(.panel-layout-button[aria-expanded="true"]) {
     position: sticky;
@@ -1028,6 +1036,7 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
   .scale-section>h3 { margin-bottom: var(--ic-spacing-16); }
   .scale-fields label { margin: 0; }
   .release-fields .form-field-label, .scale-fields .form-field-label { margin-bottom: var(--ic-spacing-8); }
+  .save-bar [hidden] { display: none; }
   .save-bar { position: static; background: transparent; box-shadow: none; padding: var(--ic-spacing-12) 0 0; }
   .delete-project-section {
     border-top: 1px solid var(--ic-appearance-divider);
@@ -1060,7 +1069,12 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
     gap: var(--ic-spacing-8);
     margin-top: var(--ic-spacing-28);
   }
-  .map-controls .scale-toggle { margin-inline-start: auto; }
+  .map-scale-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--ic-spacing-8);
+    margin-inline-start: auto;
+  }
   .map-controls #version-select { width: auto; max-width: 100%; }
   .filters { gap: var(--ic-spacing-8); padding: 0 0 var(--ic-spacing-10); margin-top: var(--ic-spacing-12); }
   .map-mode-control { position: relative; margin: 0; }
@@ -1078,7 +1092,7 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
     transform: translateY(-50%);
     pointer-events: none;
   }
-  .map-panel { box-shadow: 0 4px 8px var(--ic-roadmap-row-toner); border-radius: var(--ic-radius-20); }
+  .map-panel { box-shadow: none; border-radius: var(--ic-radius-20); }
   .map-caption {
     min-height: var(--ic-roadmap-map-caption-height);
     align-items: center;
@@ -1117,16 +1131,12 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
     height: var(--ic-roadmap-map-header-height);
     border-color: var(--ic-roadmap-header-divider);
   }
-  .map-panel .chart-body { padding-bottom: var(--ic-spacing-40); }
-  .map-panel .chart-body::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 var(--ic-spacing-40);
-    border-top: 1px solid var(--ic-appearance-divider);
-    pointer-events: none;
-  }
-  .map-panel .label-header { display: grid; align-content: end; background: inherit; }
+  .map-panel .map-scroll { display: flex; }
+  .map-panel .map-scroll::after { content: ""; flex: 0 0 var(--today-tail, 0px); }
+  .map-panel .chart { flex: 0 0 100%; }
+  .map-panel .chart-head>.label-header { display: grid; align-content: end; padding: 0 var(--ic-spacing-2); background: inherit; }
   .map-panel .timeline { background-image: none; }
+  .map-panel .chart-row > .timeline { isolation: isolate; z-index: 2; }
   .map-panel .chart-row { border: 0; }
   .map-panel .chart-row.epic { min-height: var(--ic-roadmap-epic-row-height); background: var(--ic-surfaces-background); }
   .map-panel .chart-row.new-module { min-height: var(--ic-roadmap-module-row-height); }
@@ -1136,19 +1146,12 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
     padding: var(--ic-spacing-2) var(--ic-spacing-2) 0;
     background: var(--ic-surfaces-background);
   }
-  .map-panel .chart-row.period:hover,
-  .map-panel .chart-row.period:hover > .row-label { background: var(--ic-surfaces-surface-1); }
-  .map-panel .chart-row.period:hover .bar:not(.dragging) { filter: brightness(.92); }
-  .map-panel .chart-row>.row-label::after {
-    content: "";
-    position: absolute;
-    inset: 0 calc(-1 * var(--ic-spacing-10)) 0 auto;
-    width: var(--ic-spacing-10);
-    background: linear-gradient(to right, var(--ic-roadmap-tree-shadow), transparent);
-    pointer-events: none;
-  }
+  .map-panel .chart-row.period:hover:not(:has(.roadmap-team button:is(.roadmap-range, .roadmap-status):hover)),
+  .map-panel .chart-row.period:hover:not(:has(.roadmap-team button:is(.roadmap-range, .roadmap-status):hover)) > .row-label { background: var(--ic-surfaces-surface-1); }
+  .map-panel .chart-row.period:hover:not(:has(.roadmap-team button:is(.roadmap-range, .roadmap-status):hover)) .bar:not(.dragging) { filter: brightness(.92); }
   .map-panel :is(.bar, .ondemand-bar) {
-    top: var(--ic-spacing-4);
+    top: 50%;
+    transform: translateY(-50%);
     height: var(--ic-roadmap-bar-height);
     justify-content: center;
     padding-inline: 0;
@@ -1159,8 +1162,14 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
   .map-panel .bar.frontend { --bar-color: var(--ic-roadmap-frontend); }
   .map-panel .bar.design { --bar-color: var(--ic-roadmap-design); }
   .map-panel .bar.analytics { --bar-color: var(--ic-roadmap-analytics); }
-  .map-panel .bar.old { top: 3px; height: 17px; }
-  .map-panel .bar.new { top: 23px; height: 17px; }
+  .map-panel .bar.old:has(~ .bar.new) { top: 2px; transform: none; }
+  .map-panel .bar.new { top: auto; bottom: 2px; transform: none; }
+  .map-panel .chart-row:has(.bar.new) { min-height: calc(2 * var(--ic-roadmap-bar-height) + var(--ic-spacing-6)); }
+  .map-panel .ondemand-bar { gap: var(--ic-spacing-4); overflow: hidden; white-space: nowrap; }
+  .ondemand-bar span { overflow: hidden; text-overflow: ellipsis; }
+  .ondemand-bar img { flex: none; }
+  .map-panel .unstarted { opacity: .9; }
+  .map-panel .old.unstarted { opacity: .225; }
   .map-panel .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .map-panel .resize-handle:after { height: 16px; }
   .map-panel .resize-handle { width: min(17px, 40%); }
@@ -1170,9 +1179,20 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
   .days { display: flex; flex: 1; min-height: 38px; background: var(--ic-surfaces-background); }
   .day-cell { flex: 1; min-width: 0; display: grid; align-content: center; justify-items: center; }
   .day-cell.weekend { background: var(--ic-roadmap-row-toner); }
+  .day-cell.weekend small { color: var(--ic-roadmap-weekend-label); }
+  .weekend-columns {
+    position: absolute;
+    inset: 0 0 0 var(--timeline-start);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .weekend-columns span {
+    position: absolute;
+    inset-block: 0;
+    background: var(--ic-roadmap-row-toner);
+  }
   .day-cell b { font-weight: var(--ic-font-weight-regular); display: grid; place-items: center; width: 20px; height: 20px; }
   .day-cell .current-day { color: var(--ic-appearance-buttontext); background: url("icons/roadmap-current-day.svg") center no-repeat; }
-  .prototype-tools { position: static; margin-top: var(--ic-spacing-12); width: min(252px, 100%); }
 }
 
 @media screen and (max-width: 900px) {
@@ -1194,27 +1214,6 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
 }
 
 /* Редактирование структуры и сроков в левой части карты */
-.map-panel .label-header:has([data-action="add-epic"]) {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) var(--ic-spacing-32);
-  justify-items: start;
-  align-items: center;
-  padding: var(--ic-spacing-4) var(--ic-spacing-8);
-}
-
-.map-preview {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  padding-inline: var(--ic-spacing-6);
-  color: var(--ic-text-main-on-surface);
-  font-size: var(--ic-font-size-label-md);
-  line-height: var(--ic-line-height-label-md);
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @media screen {
   .map-panel .chart { --label: min(var(--ic-roadmap-map-label-width), 64vw); }
 }
@@ -1235,9 +1234,24 @@ button.resize-handle:focus-visible { outline: 1px solid white; outline-offset: -
   border-radius: var(--ic-radius-8);
 }
 
-button.roadmap-add-epic { gap: var(--ic-spacing-4); padding-inline: var(--ic-spacing-6) var(--ic-spacing-12); }
+.roadmap-column-headings > button.roadmap-add-epic {
+  position: absolute;
+  inset-inline-start: var(--ic-spacing-8);
+  width: var(--ic-spacing-24);
+  min-width: var(--ic-spacing-24);
+  min-height: var(--ic-spacing-24);
+  height: var(--ic-spacing-24);
+  padding: 0;
+  --control-background: transparent;
+}
 
-.module .roadmap-object { background: var(--ic-surfaces-surface-1); }
+.module .roadmap-object {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--roadmap-status-width) var(--ic-spacing-16);
+  padding-inline-end: 0;
+  background: var(--ic-surfaces-surface-1);
+}
+.module .roadmap-menu { grid-column: 3; justify-self: end; }
 .epic .roadmap-object {
   background: var(--ic-appearance-buttonfill);
   color: var(--ic-appearance-buttontext);
@@ -1250,8 +1264,7 @@ button.roadmap-add-epic { gap: var(--ic-spacing-4); padding-inline: var(--ic-spa
 }
 
 .roadmap-module-count {
-  min-width: 55px;
-  margin-inline: var(--ic-spacing-8);
+  grid-column: 2;
   color: var(--ic-text-secondary-on-surface);
   font-weight: var(--ic-font-weight-regular);
 }
@@ -1286,20 +1299,18 @@ button.roadmap-add-epic { gap: var(--ic-spacing-4); padding-inline: var(--ic-spa
 .roadmap-menu { position: relative; }
 .epic .roadmap-menu { margin-inline-start: var(--ic-spacing-8); }
 
-.map-panel .row-label:has(.roadmap-menu-items) { z-index: 7; }
-
 .roadmap-menu-items {
-  position: absolute;
-  inset-inline-end: 0;
-  top: 100%;
+  position: fixed;
+  inset: auto;
+  margin: 0;
   min-width: max-content;
-  display: grid;
   padding: var(--ic-spacing-4);
   border: 1px solid var(--ic-appearance-divider);
   border-radius: var(--ic-radius-8);
   background: var(--ic-surfaces-background);
 }
 
+.roadmap-menu-items:popover-open { display: grid; }
 .roadmap-menu-items button { text-align: start; }
 
 .roadmap-object .map-row-button {
@@ -1317,9 +1328,10 @@ button.roadmap-add-epic { gap: var(--ic-spacing-4); padding-inline: var(--ic-spa
   --control-pressed: transparent;
 }
 
+.map-panel { --roadmap-status-width: 90px; }
 .roadmap-team {
   display: grid;
-  grid-template-columns: minmax(0, 180px) minmax(0, 220px) max-content;
+  grid-template-columns: minmax(0, 180px) minmax(0, 220px) var(--roadmap-status-width);
   align-items: center;
   gap: var(--ic-spacing-10);
   padding-inline: var(--ic-spacing-40) var(--ic-spacing-16);
@@ -1334,21 +1346,22 @@ button.roadmap-add-epic { gap: var(--ic-spacing-4); padding-inline: var(--ic-spa
   text-align: start;
 }
 
-.roadmap-team-name .figma-icon,
-.roadmap-team-name .team-marker {
-  margin: 0 var(--ic-spacing-4);
-  flex: none;
+.filters .team-marker,
+.roadmap-team-name .team-marker { box-shadow: none; width: 8px; height: 8px; margin: 0; }
+.roadmap-team-name .team-marker { margin-inline: var(--ic-spacing-8) var(--ic-spacing-4); }
+.roadmap-column-headings {
+  position: relative;
+  color: var(--ic-text-secondary-on-surface);
+  font-size: var(--ic-font-size-label-sm);
+  font-weight: var(--ic-font-weight-regular);
 }
-
-.roadmap-team-name .team-marker { box-shadow: none; width: 8px; height: 8px; }
-.roadmap-team-name .figma-icon, .roadmap-team-name .team-marker { margin-inline: var(--ic-spacing-8) var(--ic-spacing-4); }
 
 .roadmap-object-name,
 .roadmap-add,
-button.roadmap-range,
-button.roadmap-status {
-  --control-hover: var(--ic-roadmap-chip-hover);
-  --control-pressed: var(--ic-surfaces-surface-2);
+.roadmap-team button:is(.roadmap-range, .roadmap-status) {
+  --control-hover: transparent;
+  --control-pressed: transparent;
+  cursor: pointer;
   justify-content: flex-start;
   min-height: var(--ic-spacing-32);
   border: 0;
@@ -1360,15 +1373,14 @@ button.roadmap-status {
 
 button.roadmap-add { min-height: var(--ic-spacing-40); color: var(--ic-text-secondary-on-surface); }
 
-button.roadmap-range,
-button.roadmap-status { padding: 0; text-align: start; font-weight: var(--ic-font-weight-regular); }
+.roadmap-team button:is(.roadmap-range, .roadmap-status) { padding: 0; text-align: start; font-weight: var(--ic-font-weight-regular); }
 
 .roadmap-range {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--ic-spacing-2);
 }
-.roadmap-range, button.roadmap-range { justify-content: center; }
+.roadmap-range, .roadmap-team button.roadmap-range { justify-content: center; }
 .roadmap-range [data-duration] {
   margin: 0;
   color: var(--ic-text-secondary-on-surface);
@@ -1377,8 +1389,8 @@ button.roadmap-status { padding: 0; text-align: start; font-weight: var(--ic-fon
 }
 .roadmap-range span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .roadmap-status { white-space: nowrap; }
-.roadmap-status.complete { color: var(--ic-roadmap-analytics); }
-.roadmap-status.not-started, .roadmap-range.no-range { color: var(--ic-text-secondary-on-surface); }
+.roadmap-status.complete, .roadmap-team button.roadmap-status.complete { color: var(--ic-roadmap-analytics); }
+.roadmap-status.not-started, .roadmap-team button.roadmap-status.not-started, .roadmap-team button.roadmap-range.no-range, .roadmap-range.no-range { color: var(--ic-text-secondary-on-surface); }
 
 @media screen and (min-width: 701px) {
   .workspace:has(.settings-panel) .map-panel .chart {
@@ -1387,89 +1399,78 @@ button.roadmap-status { padding: 0; text-align: start; font-weight: var(--ic-fon
 }
 
 @media screen and (max-width: 1000px) {
-  .roadmap-team { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) max-content; padding-inline-start: var(--ic-spacing-12); }
+  .map-panel { --roadmap-status-width: 82px; }
+  .roadmap-team { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) var(--roadmap-status-width); padding-inline-start: var(--ic-spacing-12); }
+  .roadmap-column-headings button + span { padding-inline-start: var(--ic-spacing-24); }
 }
 
 @media screen and (max-width: 540px) {
   .map-panel .chart { --label: min(295px, 76vw); }
-  .roadmap-team { grid-template-columns: minmax(0, 1fr) max-content; gap: var(--ic-spacing-4) var(--ic-spacing-8); padding-block: var(--ic-spacing-4); }
-  .roadmap-range { grid-area: 2 / 1 / 3 / -1; }
+  .roadmap-team { gap: var(--ic-spacing-4) var(--ic-spacing-8); padding-block: var(--ic-spacing-4); }
+  .roadmap-team-name { overflow-wrap: anywhere; }
   .roadmap-team button { min-height: var(--ic-spacing-24); }
 }
 
-.map-name-form, .map-module-options, .map-period-form {
+.map-name-form, .map-module-options {
   display: grid;
   gap: var(--ic-spacing-8);
   padding: var(--ic-spacing-12);
 }
 
-.map-team-option {
+.map-module-teams {
   display: grid;
-  gap: var(--ic-spacing-4);
-  padding-bottom: var(--ic-spacing-8);
-  border-bottom: 1px solid var(--ic-appearance-divider);
-}
-
-.map-team-option input {
-  accent-color: var(--ic-primary-main);
-}
-
-.map-team-option:not(:has([role="switch"]:checked)) .map-on-demand {
-  display: none;
-}
-
-.map-new-module-teams {
-  display: grid;
-  gap: var(--ic-spacing-8);
   min-width: 0;
   margin: 0;
-  padding: var(--ic-spacing-8) 0 0;
+  padding: 0;
   border: 0;
 }
 
-.map-period-controls {
+.map-team-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--ic-spacing-12);
+  padding-block: var(--ic-spacing-8);
+  border-bottom: 1px solid var(--ic-appearance-divider);
+}
+
+.map-team-option .check { margin: 0; }
+.map-team-switch { justify-content: space-between; }
+.map-team-switch span { min-width: 0; overflow-wrap: anywhere; }
+.map-on-demand:has(input:disabled) { color: var(--ui-disabled-foreground); }
+
+.range-calendar { width: 500px; }
+.range-calendar-months {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
-  gap: var(--ic-spacing-4);
-  margin-top: var(--ic-spacing-4);
+  gap: var(--ic-spacing-12);
+}
+.range-calendar .date-calendar-month { margin-bottom: var(--ic-spacing-8); }
+.range-calendar .date-calendar-days button[data-in-range] { --control-background: var(--ic-surfaces-surface-2); }
+
+.status-options { width: max-content; padding: var(--ic-spacing-4); }
+.status-options button {
+  --control-background: transparent;
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+}
+.status-options button:disabled { color: var(--ui-disabled-foreground); }
+.status-options button[aria-pressed="true"]:enabled { --control-background: var(--ic-surfaces-surface-2); }
+
+@media (max-width: 350px) {
+  .range-calendar-months { grid-template-columns: 1fr; }
 }
 
-.map-period-controls .form-field {
-  min-width: 0;
-  margin: 0;
-}
-
-.map-period-controls .form-field-label {
-  margin-bottom: var(--ic-spacing-2);
-  padding-inline-start: var(--ic-spacing-6);
-}
-
-.map-period-controls input,
-.map-period-controls .date-field:has(input[data-empty="true"])>span {
+.bar-drag-tooltip {
+  position: fixed;
+  z-index: 40;
+  padding: var(--ic-spacing-4) var(--ic-spacing-8);
+  border-radius: var(--ic-radius-6);
+  background: var(--ic-appearance-buttonfill);
+  color: var(--ic-appearance-buttontext);
   font-size: var(--ic-font-size-label-sm);
-  padding-inline: var(--ic-spacing-6);
-}
-
-.map-period-controls .date-field input {
-  min-height: var(--ic-spacing-32);
-  padding-block: var(--ic-spacing-4);
-  padding-inline-end: var(--ic-spacing-24);
-  background-position: right var(--ic-spacing-6) center;
-}
-
-.map-period-controls .date-field:has(input[data-empty="true"])>span {
-  inset-inline-start: 0;
-}
-
-.map-period-controls .date-field input:enabled:not(:hover, :focus, [aria-invalid="true"]) {
-  border-color: var(--ic-appearance-divider);
-}
-
-.map-period-form .map-approx-fields {
-  display: none;
-}
-
-.map-period-form:has([name="mode"] option[value="approx"]:checked) .map-approx-fields {
-  display: grid;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
 }

@@ -6,7 +6,7 @@ const name=key=>'--ic-'+key.replaceAll('/','-').toLowerCase();
 const declarations=[];
 const add=(key,value)=>declarations.push(`  ${name(key)}: ${value};`);
 const resolve=path=>path.split('.').reduce((value,key)=>value[key],tokens);
-const value=(path,unit='')=>{const entry=resolve(path);return (typeof entry==='object'?entry.light:entry)+unit;};
+const value=(path,unit='')=>{const entry=resolve(path);return (typeof entry==='object'?(entry.light?.hex??entry.light):entry)+unit;};
 for(const [key,entry] of Object.entries(tokens.colors))add(key,tokens.appearance.colorOverrides[key]?.light||entry.light.hex);
 for(const [key,entry] of Object.entries(tokens.typography.variables))add(key,typeof entry==='string'?JSON.stringify(entry):entry+(key.startsWith('font-weight/')?'':'px'));
 for(const section of ['radii','spacing'])for(const [key,entry] of Object.entries(tokens[section].variables))add(key,entry+'px');

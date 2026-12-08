@@ -9,16 +9,19 @@ test('Редактор: переключатели, счетчики, localStora
   let saved=JSON.stringify({project:original,versions:[version]});
   let dialogAnswer=true,fieldError='';
   function mount(){
+    let chooseRange,chooseStatus;
     const listeners={},root={innerHTML:'',addEventListener(type,fn){(listeners[type]??=[]).push(fn);},querySelector(){return null;}};
-    const context=vm.createContext({model,ui:{openDialog:async()=>dialogAnswer,setFieldError(_field,message){fieldError=message;},fieldErrorMessage(){return '';},decorateControls(){},syncDisclosure(){},handleComponentKey(){return false;},captureViewState(){return null;},restoreViewState(){},showStatus(){}},structuredClone,Date,Set,Map,Number,String,Math,console,
+    const context=vm.createContext({model,ui:{openDialog:async()=>dialogAnswer,setFieldError(_field,message){fieldError=message;},fieldErrorMessage(){return '';},decorateControls(){},syncDisclosure(){},handleComponentKey(){return false;},captureViewState(){return null;},restoreViewState(){},showStatus(){},openDateRange(_root,_anchor,_range,save){chooseRange=save;},openStatusOptions(_root,_anchor,_options,_selected,save){chooseStatus=save;}},structuredClone,Date,Set,Map,Number,String,Math,console,
       localStorage:{getItem:()=>saved,setItem:(key,value)=>{saved=value;}},
       document:{querySelector:selector=>selector==='#editor'?{checkValidity:()=>true}:root},window:{addEventListener(){}},confirm:()=>true});
     const source=readFileSync(new URL('../app.js',import.meta.url),'utf8').replace(/^import \{([^}]+)\} from '.\/model.js';/,'const {$1}=model;').replace(/import \{([^}]+)\} from '.\/ui.js';/,'const {$1}=ui;');
     vm.runInContext(source,context);
-    return {root,submit(target){listeners.submit.forEach(fn=>fn({target,preventDefault(){}}));},rename(id,value){this.submit({dataset:{mapName:id},querySelector:()=>({value,focus(){}})});},date(periodId,key,value){listeners.change.forEach(fn=>fn({target:{dataset:{key},value,validity:{valid:true},closest:()=>({dataset:{period:periodId}})}}));},async click(action,id='',type=''){const button={dataset:{action,id,type}};await Promise.all(listeners.click.map(fn=>fn({target:{closest:()=>button}})));},change(dataset,checked){listeners.change.forEach(fn=>fn({target:{dataset,checked}}));},mapMode(value){listeners.change.forEach(fn=>fn({target:{id:'map-mode',dataset:{},value}}));},nameId(){return this.root.innerHTML.match(/data-map-name="([^"]+)"/)?.[1];},saveTeams(id){this.submit({dataset:{mapTeams:id}});},progress(id,value){this.submit({dataset:{mapPeriod:id},elements:{mode:{value:'exact'},duration:{value:1},unit:{value:'days'},progress:{value},comment:{value:''}}});},projectField(key,value){listeners.input.forEach(fn=>fn({target:{dataset:{key},value,closest:()=>null}}));},teamName(value){listeners.input.forEach(fn=>fn({target:{dataset:{key:'newTeamName'},value}}));}};
+    return {root,submit(target){listeners.submit.forEach(fn=>fn({target,preventDefault(){}}));},rename(id,value){this.submit({dataset:{mapName:id},querySelector:()=>({value,placeholder:'Введите название',focus(){}})});},chooseRange(start,end){chooseRange(start,end);},async click(action,id='',type=''){const button={dataset:{action,id,type}};await Promise.all(listeners.click.map(fn=>fn({target:{closest:()=>button}})));},change(dataset,checked){listeners.change.forEach(fn=>fn({target:{dataset,checked}}));},mapMode(value){listeners.change.forEach(fn=>fn({target:{id:'map-mode',dataset:{},value}}));},nameId(){return this.root.innerHTML.match(/data-map-name="([^"]+)"/)?.[1];},saveTeams(id){this.submit({dataset:{mapTeams:id}});},chooseStatus(value){chooseStatus(value);},projectField(key,value){listeners.input.forEach(fn=>fn({target:{dataset:{key},value,closest:()=>null}}));},teamName(value){listeners.input.forEach(fn=>fn({target:{dataset:{key:'newTeamName'},value}}));}};
   }
-  let ui=mount();const team=original.teams[0],[a,b]=original.epics[0].modules;
-  await ui.click('module-teams',a.id);assert.match(ui.root.innerHTML,/Команды модуля/);
+  let ui=mount();
+  assert.doesNotMatch(ui.root.innerHTML,/<aside class="settings-panel"/);
+  const team=original.teams[0],[a,b]=original.epics[0].modules;
+  await ui.click('module-teams',a.id);assert.match(ui.root.innerHTML,/<legend>Команды проекта<\/legend>/);
   const showTeam=(module,checked)=>ui.change({participation:'disabledTeamIds',moduleId:module.id,teamId:team.id},checked);
   const existingPeriod=a.periods.find(p=>p.teamId===team.id);
   const beforeTeams=saved;
@@ -33,6 +36,7 @@ test('Редактор: переключатели, счетчики, localStora
   assert.equal(model.visiblePeriods(p,p.epics[0].modules[0]).length,4);
   assert.equal(model.visiblePeriods(p,p.epics[0].modules[1]).length,5);
   assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-period="${existingPeriod.id}"`));
+  await ui.click('toggle-panel');
   await ui.click('project-team',team.id);
   assert.match(ui.root.innerHTML,/aria-labelledby="settings-title"/);
   assert.doesNotMatch(ui.root.innerHTML,/settings-tab-modules/);
@@ -51,13 +55,13 @@ test('Редактор: переключатели, счетчики, localStora
   await ui.click('module-teams',a.id);
   ui.change({participation:'onDemandTeamIds',moduleId:a.id,teamId:team.id},true);
   ui.saveTeams(a.id);
-  assert.match(ui.root.innerHTML,/ondemand-bar/);
+  assert.match(ui.root.innerHTML,/ondemand-bar[^>]*><span>По запросу<\/span><img[^>]*check-dark\.svg/);
   assert.deepEqual(JSON.parse(saved).versions[0],version);
   ui.mapMode('history');assert.doesNotMatch(ui.root.innerHTML,/settings-panel/);
   assert.match(ui.root.innerHTML,/Сохраненная раскладка/);
   ui.mapMode('work');
   assert.doesNotMatch(ui.root.innerHTML,/>Редактор<|>Сохранено<|<b>1<\/b>|class="page-title"[^]*data-action="project-settings"/);
-  await ui.click('toggle-panel');assert.doesNotMatch(ui.root.innerHTML,/<aside class="settings-panel"/);assert.match(ui.root.innerHTML,/data-action="toggle-panel"[^>]*aria-expanded="false"/);
+  assert.doesNotMatch(ui.root.innerHTML,/<aside class="settings-panel"/);assert.match(ui.root.innerHTML,/data-action="toggle-panel"[^>]*aria-expanded="false"/);
   await ui.click('toggle-panel');assert.match(ui.root.innerHTML,/<aside class="settings-panel"/);
   await ui.click('add-team');ui.teamName('Новая команда пилота');
   await ui.click('toggle-panel');await ui.click('toggle-panel');assert.match(ui.root.innerHTML,/value="Новая команда пилота"/);
@@ -128,14 +132,25 @@ test('Редактор: переключатели, счетчики, localStora
   const [period]=module.periods;
   assert.equal(module.name,'Интерфейс');
   assert.equal(model.visiblePeriods(JSON.parse(saved).project,module).length,1);
-  assert.equal(period.start,'');
   const start=createdProject.scaleStart,end=model.addDays(start,5);
-  ui.date(period.id,'mapStart',start);
+  assert.deepEqual([period.start,period.end],[start,start]);
+  assert.match(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
+  await ui.click('toggle-map-row',epicId);
   assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
-  ui.date(period.id,'mapEnd',end);
-  ui.progress(period.id,40);
+  assert.match(ui.root.innerHTML,/class="roadmap-module-count"/);
+  await ui.click('toggle-map-row',epicId);
+  await ui.click('toggle-range',period.id);
+  ui.chooseRange('','');
+  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
+  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-action="toggle-period-editor" data-id="${period.id}"`));
+  assert.equal(JSON.parse(saved).project.epics[0].modules[0].periods[0].progress,0);
+  await ui.click('toggle-range',period.id);
+  ui.chooseRange(start,end);
+  await ui.click('toggle-period-editor',period.id);
+  ui.chooseStatus(50);
   assert.match(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
   const savedPeriod=JSON.parse(saved).project.epics[0].modules[0].periods[0];
+  assert.deepEqual([savedPeriod.start,savedPeriod.end,savedPeriod.progress],[start,end,50]);
   await ui.click('module-teams',module.id);
   ui.change({participation:'disabledTeamIds',moduleId:module.id,teamId:period.teamId},false);
   assert.match(ui.root.innerHTML,new RegExp(`data-period="${period.id}"`));

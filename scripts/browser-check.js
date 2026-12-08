@@ -36,6 +36,17 @@ try {
   original=await evaluate('({data:localStorage.getItem("living-roadmap-v1"),backup:localStorage.getItem("living-roadmap-v1-backup")})');
   await run('localStorage.removeItem("living-roadmap-v1");');await send('Page.reload');await new Promise(resolve=>setTimeout(resolve,350));await waitFor('document.querySelectorAll(".project-option").length===3');await evaluate('document.fonts.ready');
   assert.equal((await read()).projects.length,3);
+  assert.equal(await evaluate('document.querySelector(".settings-panel")'),null);
+  const todayAligned=()=>evaluate(`(()=>{
+    const today=document.querySelector('[aria-current="date"]').closest('.day-cell').getBoundingClientRect();
+    const header=document.querySelector('.label-header').getBoundingClientRect();
+    return Math.abs(today.left-header.right-8)<2;
+  })()`);
+  assert.ok(await todayAligned());
+  await run('document.querySelector(".map-scroll").scrollLeft=0;');
+  await click('[data-action=today]');
+  assert.ok(await todayAligned());
+  await click('[data-action=toggle-panel]');
   assert.equal(await evaluate('document.querySelector(".settings-panel").getBoundingClientRect().width'),320);
   const scaleFieldsAreStacked=()=>evaluate(`(()=>{
     const [start,end]=Array.from(document.querySelectorAll('.scale-fields input'),field=>field.getBoundingClientRect());
@@ -56,11 +67,17 @@ try {
   const demoProjects=(await read()).projects;
   const activeDemo=(await read()).project.id;
   for(const {project} of demoProjects){
+    const current=(await read()).project.id;
     await click(`[data-action=switch-project][data-id="${project.id}"]`);
+    if(current!==project.id){
+      assert.equal(await evaluate('document.querySelector(".settings-panel")'),null);
+      await click('[data-action=toggle-panel]');
+    }
     assert.ok(await evaluate('document.querySelector(".settings-scroll").scrollHeight>document.querySelector(".settings-scroll").clientHeight'));
     assert.ok(await threeSingleLineChipsInFirstRow(),project.name);
   }
   await click(`[data-action=switch-project][data-id="${activeDemo}"]`);
+  await click('[data-action=toggle-panel]');
   await send('Emulation.setDeviceMetricsOverride',{width:1600,height:1000,deviceScaleFactor:1,mobile:false});
   assert.equal(await evaluate('document.querySelector(".day-cell").getBoundingClientRect().width'),28);
   await click('[data-action=map-scale][data-id=quarter]');
@@ -86,7 +103,7 @@ try {
       treeWidth:rect('.chart-head .label-header').width,
       rowHeight:rect('.chart-row.period').height,
       headerHeight:rect('.chart-head').height,
-      timelineInset:rect('.chart-head .timeline').left-rect('.chart-head .label-header').right,
+      timelineInset:rect('.chart-head .timeline').left-rect('.chart-head .label-header').right+document.querySelector('.map-scroll').scrollLeft,
       durationUnderRange:duration.top>=range.bottom,
       epicColor:getComputedStyle(document.querySelector('.epic .roadmap-object')).backgroundColor
     };
@@ -95,7 +112,7 @@ try {
     const panel=document.querySelector('.map-panel');
     const header=panel.querySelector('.chart-head');
     const epic=panel.querySelector('.epic .roadmap-object');
-    const button=panel.querySelector('[data-action=add-epic]');
+    const button=document.querySelector('[data-action=add-epic]');
     const style=getComputedStyle(panel);
     return {
       border:[style.borderTopWidth,style.borderTopColor],
@@ -109,9 +126,27 @@ try {
     };
   })()`),{
     border:['1px','rgb(216, 214, 220)'],radius:'20px',
-    shadow:'rgba(7, 7, 7, 0.03) 0px 4px 8px 0px',headerDivider:'rgb(173, 171, 176)',
-    buttonHeight:32,epicInset:2,epicHeight:40,caption:false
+    shadow:'none',headerDivider:'rgb(173, 171, 176)',
+    buttonHeight:24,epicInset:2,epicHeight:40,caption:false
   });
+  assert.deepEqual(await evaluate(`[...document.querySelectorAll('.roadmap-column-headings span')].map(e=>e.textContent)`),['Эпик/модуль','Срок','Статус']);
+  assert.ok(await evaluate(`(()=>{
+    const bar=document.querySelector('.bar').getBoundingClientRect();
+    const row=document.querySelector('.chart-row.period').getBoundingClientRect();
+    const toggle=document.querySelector('.scale-toggle');
+    const chip=document.querySelector('[data-action=filter-all]');
+    return bar.height===24&&Math.abs(bar.top+bar.height/2-row.top-row.height/2)<1
+      &&toggle.offsetHeight===chip.offsetHeight&&getComputedStyle(toggle).backgroundColor==='rgb(247, 247, 248)';
+  })()`));
+  const headingAlignment=await evaluate(`(()=>{
+    const x=selector=>document.querySelector(selector).getBoundingClientRect().left;
+    return {
+      buttons:document.querySelectorAll('[data-action=add-epic]').length,
+      plusOffset:x('.roadmap-add-epic img')-x('.roadmap-add img'),
+      statusOffset:x('.roadmap-module-count')-x('.roadmap-team .roadmap-status')
+    };
+  })()`);
+  assert.deepEqual(headingAlignment,{buttons:1,plusOffset:0,statusOffset:0});
   await shot('roadmap-figma-desktop.png');
   // Заполненная, наведенная и нажатая кнопка используют разные состояния.
   const primary='.create-project-button';
@@ -151,6 +186,7 @@ try {
   const snapshot='[data-action=snapshot]';
   await focus(snapshot);await click(snapshot);await waitFor('!!document.querySelector("dialog[open]")');
   assert.equal(await evaluate('document.activeElement.id'),'dialog-name');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("#dialog-name")).backgroundColor'),'rgb(247, 247, 248)');
   assert.equal(await evaluate('document.querySelector(".dialog-acknowledgement,.dialog-warnings")'),null);
   await setField('#dialog-name','');await focus('.dialog-cancel');
   assert.ok(await evaluate('document.querySelector(".dialog-confirm").disabled&&document.querySelector("#dialog-name").getAttribute("aria-invalid")==="true"'));
@@ -182,6 +218,18 @@ try {
   await run('document.querySelector("#editor").requestSubmit();');
   const created=(await read()).project.teams.find(t=>t.name==='Тестирование');assert.ok(created);
   await click('[data-action=toggle-panel]');
+  assert.deepEqual(await evaluate(`(()=>{
+    const button=document.querySelector('#editor .save-bar button');
+    return [button.textContent,button.disabled];
+  })()`),['Сохранить изменения',true]);
+  const resetSettings='[data-action=reset-project-settings]';
+  const nameBeforeReset=(await read()).project.name;
+  assert.equal(await evaluate(`document.querySelector('${resetSettings}').hidden`),true);
+  await setField('.project-name-section input','Несохраненные настройки');
+  assert.equal(await evaluate(`document.querySelector('${resetSettings}').hidden`),false);
+  await click(resetSettings);
+  assert.equal(await evaluate('document.querySelector(".project-name-section input").value'),nameBeforeReset);
+  assert.equal(await evaluate('document.querySelector("#editor [type=submit]").disabled'),true);
   await click(`[data-action=edit-team][data-id="${created.id}"]`);
   assert.ok(await evaluate('document.activeElement.id==="new-team-name"&&document.activeElement.selectionStart===document.activeElement.value.length'));
   assert.ok(await evaluate('Array.from(document.querySelectorAll(".edit-custom-team,.remove-custom-team")).every(el=>el.offsetWidth===el.offsetHeight)'));
@@ -195,7 +243,9 @@ try {
   await click(remove);await confirmDialog();assert.ok((await read()).project.teams.some(t=>t.id===created.id));
   assert.ok(await evaluate(`!document.querySelector(${JSON.stringify(remove)})`));
   // Ошибки форм отображаются рядом с полем без системных окон.
-  await setField('.project-name-section input','');await run('document.querySelector("#editor").requestSubmit();');
+  await setField('.project-name-section input','');
+  assert.equal(await evaluate('document.querySelector("#editor .save-bar button").disabled'),false);
+  await run('document.querySelector("#editor").requestSubmit();');
   assert.ok(await evaluate('document.querySelector(".project-name-section input").getAttribute("aria-invalid")==="true"'));
   await setField('.project-name-section input','Проверка компонентов');await run('document.querySelector("#editor").requestSubmit();');
   assert.ok(!(await read()).project.teams.some(t=>t.id===created.id));
@@ -230,24 +280,18 @@ try {
   await click('[data-action=toggle-panel]');await shot('roadmap-components-desktop.png');
   // Перенос полосы и изменение края по-прежнему обновляют данные.
   const periodBefore=await evaluate('JSON.parse(localStorage.getItem("living-roadmap-v1")).project.epics[0].modules[0].periods[0]');
-  await run('document.querySelector("#app [data-bar]").scrollIntoView({block:"center",inline:"nearest"});');
+  await run('document.querySelector("#app [data-bar]").scrollIntoView({block:"center",inline:"nearest"});document.querySelector(".map-scroll").scrollLeft=0;');
   const point=await evaluate('(()=>{const r=document.querySelector("#app [data-bar]").getBoundingClientRect();return {x:r.left+Math.min(20,r.width/2),y:r.top+15}})()');
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
-  const epicButtonTop=await evaluate('document.querySelector("[data-action=add-epic]").getBoundingClientRect().top');
-  assert.equal(await evaluate('document.querySelector(".label-header .map-preview").textContent'),'');
+  const dragDatesBefore=await evaluate(`document.querySelector('${periodRow} [data-range-label]').textContent`);
+  const barTitleBefore=await evaluate('document.querySelector("#app [data-bar]").title');
   await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:point.x+45,y:point.y,buttons:1,button:'left'});
-  const dragPreview=await evaluate(`(()=>{
-    const preview=document.querySelector('.label-header .map-preview');
-    const button=document.querySelector('[data-action=add-epic]');
-    const position=button.getBoundingClientRect();
-    return {text:preview.textContent,above:preview.getBoundingClientRect().bottom<=position.top,buttonTop:position.top};
-  })()`);
-  assert.match(dragPreview.text,/\d{2}\.\d{2}\.\d{4} → \d{2}\.\d{2}\.\d{4}/);
-  assert.equal(dragPreview.above,true);
-  assert.equal(dragPreview.buttonTop,epicButtonTop);
+  assert.notEqual(await evaluate(`document.querySelector('${periodRow} [data-range-label]').textContent`),dragDatesBefore);
+  assert.equal(await evaluate(`document.querySelector('.bar-drag-tooltip').textContent===document.querySelector('${periodRow} [data-range-label]').textContent`),true);
+  assert.equal(await evaluate('document.querySelector("#app [data-bar]").title'),barTitleBefore);
+  assert.equal(await evaluate('document.querySelector(".map-preview")'),null);
   await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:point.x+45,y:point.y,button:'left',clickCount:1});
-  assert.equal(await evaluate('document.querySelector(".label-header .map-preview").textContent'),'');
   const periodAfter=(await read()).project.epics[0].modules[0].periods[0];assert.notEqual(periodAfter.start,periodBefore.start);
   const expectedStart=periodAfter.start.split('-').reverse().join('.');
   assert.ok(await evaluate(`document.querySelector('[data-period="${periodAfter.id}"] [data-range-label]').textContent.includes('${expectedStart}')`));
@@ -256,7 +300,7 @@ try {
   const setMapMode=value=>run(`const view=document.querySelector('#map-mode');view.value='${value}';view.dispatchEvent(new Event('change',{bubbles:true}));`);
   await setMapMode('history');
   assert.match(await evaluate('document.querySelector(".map-caption").textContent'),/Сохраненная раскладка/);
-  await setMapMode('compare');assert.ok(await evaluate('document.querySelector("[data-action=print]").disabled'));
+  await click('[data-action=toggle-comparison]');assert.ok(await evaluate('document.querySelector("[data-action=print]").disabled'));
   assert.equal(await evaluate('getComputedStyle(document.querySelector("[data-action=print]")).backgroundColor'),'rgba(7, 7, 7, 0.1)');
   assert.ok(await evaluate('!!document.querySelector(".diff tbody")'));
   await setMapMode('work');
@@ -283,6 +327,13 @@ try {
   const savedProjects=(await read()).projects;
   await click('.create-project-button');
   const projectName='.project-name-section input';
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('${projectName}')).backgroundColor`),'rgb(255, 255, 255)');
+  assert.ok(await evaluate(`document.activeElement.matches('${projectName}')`));
+  assert.ok(await evaluate(`(()=>{
+    const settings=document.querySelector('.prototype-tools');
+    const bounds=settings.getBoundingClientRect();
+    return getComputedStyle(settings).position==='fixed'&&bounds.right===innerWidth-20&&bounds.bottom===innerHeight-20;
+  })()`));
   assert.ok(await evaluate('["name","scaleStart","scaleEnd"].every(key=>document.querySelector(`#editor [data-key="${key}"]`).value==="")'));
   assert.equal(await evaluate('document.querySelectorAll("#project-teams [aria-pressed=true]").length'),0);
   assert.equal(await evaluate('document.querySelector("#settings-title").textContent'),'Настройки проекта');
@@ -362,6 +413,8 @@ try {
   await click('[data-action=add-release]');
   await expectButtonIcon('[data-action=remove-release]','remove-release.svg');
   const releaseDate='.release-editor [data-key=date]';
+  const dateFieldFills=await evaluate(`[...document.querySelectorAll('#editor input[type=date]')].map(field=>getComputedStyle(field).backgroundColor)`);
+  assert.deepEqual(dateFieldFills,Array(3).fill('rgb(255, 255, 255)'));
   assert.ok(await evaluate('document.querySelector(".scale-section").nextElementSibling.matches(".release-section")'));
   await setField(releaseDate,'2026-10-31');
   assert.deepEqual(await evaluate(`(()=>{const field=document.querySelector('${releaseDate}');return [field.min,field.max,field.validity.valid];})()`),['','',true]);
@@ -494,11 +547,20 @@ try {
     const team=`#project-teams [data-type="${type}"]`;
     if(await evaluate(`document.querySelector('${team}').getAttribute('aria-pressed')==='false'`))await click(team);
   }
+  await click('[data-action=add-team]');
+  await setField('#new-team-name','  дИзАйН  ');
+  assert.equal(await evaluate('document.querySelector(".new-team-form .field-error")?.textContent'),'Команда с таким названием уже существует');
+  await click('[data-action=cancel-team]');
   await run('document.querySelector("#editor").requestSubmit();');
   assert.equal((await read()).projects.length,savedProjects.length+1);
   const savedProject=(await read()).project;
   assert.equal(savedProject.releaseId,savedProject.releases[0].id);
   assert.match(await evaluate('document.querySelector(".release-line").textContent'),/Контрольный релиз/);
+  assert.deepEqual(await evaluate(`(()=>{
+    const label=document.querySelector('.day-cell.weekend small');
+    const stripe=document.querySelector('.weekend-columns span');
+    return [getComputedStyle(label).color,stripe.offsetHeight===stripe.closest('.chart-body').offsetHeight];
+  })()`),['rgb(227, 37, 37)',true]);
   assert.deepEqual(savedProject.epics,[]);
   assert.ok(await evaluate('document.activeElement.dataset.key==="mapName"&&!document.querySelector(".settings-panel")'));
   const nameForm='.map-name-form';
@@ -514,6 +576,13 @@ try {
   assert.equal(epic.name,'Контрольный эпик');
   const epicMenu=`[data-action=row-menu][data-id="${epic.id}"]`;
   await click(epicMenu);
+  assert.equal(await evaluate(`(()=>{
+    const menu=document.querySelector('.roadmap-menu-items:popover-open');
+    const action=menu.lastElementChild;
+    const rect=action.getBoundingClientRect();
+    const map=document.querySelector('.map-panel').getBoundingClientRect();
+    return rect.bottom>map.bottom&&action.contains(document.elementFromPoint(rect.left+rect.width/2,rect.bottom-2));
+  })()`),true);
   await click(`[data-action=edit-map-name][data-id="${epic.id}"]`);
   await setField(nameForm+' input','Эпик пилота');
   await click(nameForm+' [type=submit]');
@@ -523,26 +592,82 @@ try {
   await click(addModule);
   const teamCount=savedProject.teams.filter(t=>!(savedProject.disabledTeamIds||[]).includes(t.id)).length;
   assert.ok(teamCount>=2);
-  assert.equal(await evaluate('document.querySelectorAll(".map-new-module-teams input:checked").length'),teamCount);
-  await click('.map-new-module-teams input');
+  assert.equal(await evaluate('document.querySelectorAll(".map-name-form .map-module-teams input[role=switch]:checked").length'),teamCount);
+  await click('.map-name-form .map-module-teams input[role=switch]');
   await click('[data-action=cancel-map-name]');
   assert.deepEqual((await read()).project.epics[0].modules,[]);
   await click(addModule);
-  assert.equal(await evaluate('document.querySelectorAll(".map-new-module-teams input:checked").length'),teamCount);
+  assert.equal(await evaluate('document.querySelectorAll(".map-name-form .map-module-teams input[role=switch]:checked").length'),teamCount);
+  await click(nameForm+' [type=submit]');
+  assert.deepEqual(await evaluate(`(()=>{
+    const input=document.querySelector('.map-name-form [data-key=mapName]');
+    const error=input.closest('label').querySelector('.field-error');
+    return [getComputedStyle(input).backgroundColor,error.textContent,getComputedStyle(error).color,
+      error.getBoundingClientRect().top-input.getBoundingClientRect().bottom];
+  })()`),['rgb(247, 247, 248)','Введите название модуля','rgb(227, 37, 37)',4]);
+  const controlStyles=selector=>evaluate(`(()=>{
+    const control=document.querySelector('${selector}');
+    const {backgroundColor,outlineStyle}=getComputedStyle(control);
+    return [backgroundColor,outlineStyle];
+  })()`);
+  const switchControl=nameForm+' [role=switch]';
+  const onDemand=nameForm+' [data-participation=onDemandTeamIds]';
+  await focus(switchControl);
+  assert.deepEqual(await controlStyles(switchControl),['rgba(7, 7, 7, 0.93)','none']);
+  await focus(onDemand);
+  await key(' ');
+  await waitFor(`document.querySelector('${onDemand}').checked`);
+  await waitFor(`getComputedStyle(document.querySelector('${onDemand}')).backgroundColor==='rgba(7, 7, 7, 0.93)'`);
+  assert.deepEqual(await controlStyles(onDemand),['rgba(7, 7, 7, 0.93)','none']);
+  await key(' ');
   await setField(nameForm+' input','  Контрольный модуль  ');
   await click(nameForm+' [type=submit]');
   const [module]=(await read()).project.epics[0].modules;
   assert.equal(module.name,'Контрольный модуль');
   assert.equal(module.periods.length,teamCount);
+  assert.ok(module.periods.every(period=>period.start===savedProject.scaleStart&&period.end===savedProject.scaleStart));
+  const epicToggle=`[data-action=toggle-map-row][data-id="${epic.id}"]`;
+  await click(epicToggle);
+  assert.equal(await evaluate('document.querySelectorAll(".chart-row.period").length'),0);
+  assert.equal(await evaluate('document.querySelector(".roadmap-module-count").textContent'),`0/${teamCount}`);
+  await click(epicToggle);
   for(const period of module.periods){
     const row=`[data-period="${period.id}"]`;
     await click(row+' [data-action=toggle-range]');
-    assert.equal(await evaluate(`document.querySelector('${row} [data-key=mapStart]').value`),'');
-    for(const [key,value] of [['mapStart','2026-11-25'],['mapEnd','2026-11-26']]){
-      await run(`const field=document.querySelector('${row} [data-key=${key}]');field.value='${value}';field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));`);
-    }
+    const range='.range-calendar:popover-open';
+    assert.equal(await evaluate(`document.querySelectorAll('${range} .date-calendar-days').length`),2);
+    assert.equal(await evaluate(`document.querySelector('${row} input[type=date]')===null`),true);
+    const dates=await evaluate(`[...document.querySelectorAll('${range} [data-calendar-date]')].slice(0,2).map(button=>button.dataset.calendarDate)`);
+    await click(range+` [data-calendar-date="${dates[0]}"]`);
+    assert.equal(await evaluate(`document.querySelector('${range} .range-calendar-prompt').textContent`),'Выберите окончание');
+    await click(range+` [data-calendar-date="${dates[1]}"]`);
+    await click(row+' [data-action=toggle-period-editor]');
+    await click('.status-options:popover-open [data-status="100"]');
+    assert.equal(await evaluate(`document.querySelector('${row} .roadmap-status').textContent`),'Готово');
     assert.ok(await evaluate(`!!document.querySelector('[data-bar="${period.id}"]')`));
   }
+  assert.equal(await evaluate(`!!document.querySelector('.roadmap-module-count img[src$="checks.svg"]')`),true);
+  const firstRange=`[data-period="${module.periods[0].id}"]`;
+  const repeatClickCloses=async(selector,popup)=>{
+    const point=await evaluate(`(()=>{
+      const button=document.querySelector('${selector}');
+      button.scrollIntoView({block:'center',inline:'nearest'});
+      const bounds=button.getBoundingClientRect();
+      return {x:bounds.left+bounds.width/2,y:bounds.top+bounds.height/2};
+    })()`);
+    for(const shouldBeOpen of [true,false]){
+      await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
+      await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',clickCount:1});
+      assert.equal(await evaluate(`!!document.querySelector('${popup}:popover-open')`),shouldBeOpen);
+    }
+  };
+  await repeatClickCloses(firstRange+' [data-action=toggle-range]','.range-calendar');
+  await repeatClickCloses(firstRange+' [data-action=toggle-period-editor]','.status-options');
+  await click(firstRange+' [data-action=toggle-range]');
+  await click('.range-calendar:popover-open [data-calendar=reset]');
+  assert.equal(await evaluate(`document.querySelector('[data-bar="${module.periods[0].id}"]')`),null);
+  assert.equal(await evaluate(`document.querySelector('${firstRange} .roadmap-status').tagName`),'SPAN');
+  assert.equal(await evaluate(`document.querySelector('${firstRange} .roadmap-status').textContent`),'Не начато');
   await click('[data-action=add-epic]');
   await click('[data-action=cancel-map-name]');
   assert.equal((await read()).project.epics.length,1);

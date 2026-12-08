@@ -59,7 +59,13 @@ test('Участие команд: исключения модуля, восст
   assert.deepEqual(a.periods,original);
   assert.equal(visiblePeriods(p,a).filter(x=>x.teamId===t.id).length,2);
   toggleParticipation(a,'onDemandTeamIds',t.id);
-  assert.ok(visiblePeriods(p,a).filter(x=>x.teamId===t.id).every(x=>x.mode==='ondemand'&&!x.start));
+  const dated=visiblePeriods(p,a).filter(x=>x.mode!=='ondemand');
+  const expectedRange=[dated.map(x=>x.start).sort().at(0),dated.map(x=>x.end).sort().at(-1)];
+  const demandPeriods=visiblePeriods(p,a).filter(x=>x.teamId===t.id);
+  assert.ok(demandPeriods.every(x=>x.mode==='ondemand'));
+  assert.deepEqual(demandPeriods.map(x=>[x.start,x.end]),[expectedRange,expectedRange]);
+  const onlyOnDemand={...a,disabledTeamIds:p.teams.filter(team=>team.id!==t.id).map(team=>team.id)};
+  assert.ok(visiblePeriods(p,onlyOnDemand).every(x=>!x.start&&!x.end&&x.progress===0));
   toggleParticipation(a,'onDemandTeamIds',t.id);assert.deepEqual(a.periods,original);
   const m={id:'new',periods:[],disabledTeamIds:[]};ensureTeamPeriods(p,m);
   assert.equal(visiblePeriods(p,m).length,projectTeams(p).length);
@@ -72,6 +78,7 @@ test('Старые проекты сохраняют состав и пропу�
   const old=demo(),m=old.epics[0].modules[0],t=old.teams[0];m.periods=m.periods.filter(x=>x.teamId!==t.id);
   const v=snapshot(old,'Старая версия'),copy=clone(v);
   const draft=prepareParticipation(clone(old));
-  assert.deepEqual(visiblePeriods(draft,draft.epics[0].modules[0]),m.periods);
+  assert.deepEqual(visiblePeriods(draft,draft.epics[0].modules[0]).map(x=>x.id),m.periods.map(x=>x.id));
+  assert.deepEqual(draft.epics[0].modules[0].periods,m.periods);
   assert.deepEqual(v,copy);
 });

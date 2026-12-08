@@ -130,6 +130,153 @@ const calendarWeek=['пн','вт','ср','чт','пт','сб','вс'];
 const calendarDate=new Intl.DateTimeFormat('ru',{dateStyle:'long',timeZone:'UTC'});
 const calendarIso=date=>date.toISOString().split('T')[0];
 
+function monthHeading(month) {
+  const name=calendarMonth.format(month);
+  return name[0].toLocaleUpperCase('ru')+name.slice(1)+' '+month.getUTCFullYear();
+}
+
+function monthDays(month,dayButton) {
+  const offset=(month.getUTCDay()+6)%7;
+  const index=month.getUTCMonth(), cursor=new Date(month);
+  cursor.setUTCMonth(index+1,0);
+  return '<span aria-hidden="true"></span>'.repeat(offset)+Array.from({length:cursor.getUTCDate()},(_,i)=>{
+    cursor.setUTCMonth(index,i+1);
+    return dayButton(calendarIso(cursor),calendarDate.format(cursor),i+1);
+  }).join('');
+}
+
+function trackPopoverPosition(popup,anchor,alignEnd=false) {
+  const listeners=new AbortController();
+  const position=()=>{
+    const gap=8, {left,right,top,bottom}=anchor.getBoundingClientRect();
+    const {offsetWidth:width,offsetHeight:height}=popup;
+    const viewportWidth=document.documentElement.clientWidth;
+    const x=alignEnd?right-width:left;
+    const y=bottom+gap+height<=innerHeight?bottom+gap:top-gap-height;
+    popup.style.left=Math.max(gap,Math.min(x,viewportWidth-width-gap))+'px';
+    popup.style.top=Math.max(gap,Math.min(y,innerHeight-height-gap))+'px';
+  };
+  window.addEventListener('resize',position,{signal:listeners.signal});
+  document.addEventListener('scroll',position,{capture:true,passive:true,signal:listeners.signal});
+  position();
+  return ()=>listeners.abort();
+}
+
+export function showRowMenu(menu) {
+  menu.showPopover();
+  return trackPopoverPosition(menu,menu.previousElementSibling,true);
+}
+
+function openAnchoredPopover(root,anchor,classes,label,content) {
+  const current=root.querySelector(':is(.date-calendar, .status-options):popover-open');
+  if(current?.anchorButton===anchor){current.hidePopover();anchor.focus({preventScroll:true});return;}
+  const popup=document.createElement('section');
+  popup.className=classes;
+  popup.anchorButton=anchor;
+  popup.setAttribute('role','dialog');
+  popup.setAttribute('aria-label',label);
+  popup.setAttribute('popover','auto');
+  popup.innerHTML=content;
+  root.append(popup);
+
+  let stopPositioning;
+  popup.addEventListener('beforetoggle',event=>{
+    if(event.newState==='closed'){
+      stopPositioning?.();
+      anchor.setAttribute('aria-expanded','false');
+      queueMicrotask(()=>popup.remove());
+    }
+  });
+  popup.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){
+      event.preventDefault();
+      popup.hidePopover();
+      anchor.focus({preventScroll:true});
+    }
+  });
+  popup.showPopover({source:anchor});
+  anchor.setAttribute('aria-expanded','true');
+  stopPositioning=trackPopoverPosition(popup,anchor);
+  return popup;
+}
+
+export function openDateRange(root,anchor,{start='',end=''},save) {
+  const current=today();
+  const month=new Date((start||end||current).slice(0,7)+'-01T00:00:00Z');
+  let first='';
+  const week=calendarWeek.map(label=>`<span>${label}</span>`).join('');
+  const panel=()=>`<div><div class="date-calendar-month"></div><div class="date-calendar-week">${week}</div><div class="date-calendar-days"></div></div>`;
+  const popup=openAnchoredPopover(root,anchor,'date-calendar range-calendar','Выбор диапазона дат',`
+    <div class="date-calendar-header">
+      <span class="range-calendar-prompt" aria-live="polite">Выберите начало</span>
+      <div class="date-calendar-navigation">
+        <button type="button" class="quiet icon-button date-calendar-arrow" data-calendar="prev" aria-label="Предыдущий месяц"></button>
+        <button type="button" class="quiet icon-button date-calendar-arrow" data-calendar="next" aria-label="Следующий месяц"></button>
+      </div>
+    </div>
+    <div class="range-calendar-months">${panel()}${panel()}</div>
+    ${start||end?'<div class="date-calendar-footer"><button type="button" class="quiet" data-calendar="reset"><span>Сбросить даты</span></button></div>':''}`);
+  if(!popup)return;
+  const render=()=>{
+    const cursor=new Date(month);
+    for(const panel of popup.querySelector('.range-calendar-months').children){
+      panel.querySelector('.date-calendar-month').textContent=monthHeading(cursor);
+      panel.querySelector('.date-calendar-days').innerHTML=monthDays(cursor,(date,label,number)=>{
+        const selected=first?date===first:date===start||date===end;
+        const inside=!first&&start&&end&&date>start&&date<end;
+        return `<button type="button" data-calendar-date="${date}" aria-label="${label}" aria-pressed="${selected}" ${inside?'data-in-range':''} ${date===current?'aria-current="date"':''}><span>${number}</span></button>`;
+      });
+      cursor.setUTCMonth(cursor.getUTCMonth()+1);
+    }
+  };
+  render();
+  (popup.querySelector('[aria-pressed="true"]')||popup.querySelector('[aria-current="date"]')||popup.querySelector('[data-calendar-date]')).focus({preventScroll:true});
+  popup.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button)return;
+    const {calendar,calendarDate:date}=button.dataset;
+    if(calendar==='reset'){
+      popup.hidePopover();
+      anchor.focus({preventScroll:true});
+      save('','');
+    }else if(calendar){
+      month.setUTCMonth(month.getUTCMonth()+(calendar==='prev'?-1:1));
+      render();
+    }else if(!first){
+      first=date;
+      popup.querySelector('.range-calendar-prompt').textContent='Выберите окончание';
+      render();
+      popup.querySelector(`[data-calendar-date="${date}"]`).focus();
+    }else{
+      popup.hidePopover();
+      anchor.focus({preventScroll:true});
+      save(...[first,date].sort());
+    }
+  });
+}
+
+export function openStatusOptions(root,anchor,options,selected,save) {
+  const popup=openAnchoredPopover(root,anchor,'date-calendar status-options','Выбор статуса',options.map(({value,label,disabled})=>
+    `<button type="button" class="quiet" data-status="${value}" aria-pressed="${value===selected}" ${disabled?'disabled':''}>${label}</button>`).join(''));
+  if(!popup)return;
+  const buttons=[...popup.querySelectorAll('button:enabled')];
+  const initial=popup.querySelector('[aria-pressed="true"]:enabled')||buttons[0];
+  initial.focus({preventScroll:true});
+  popup.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button||button.disabled)return;
+    popup.hidePopover();
+    anchor.focus({preventScroll:true});
+    save(Number(button.dataset.status));
+  });
+  popup.addEventListener('keydown',event=>{
+    if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+    event.preventDefault();
+    const move=event.key==='ArrowDown'?1:-1;
+    buttons[(buttons.indexOf(event.target)+move+buttons.length)%buttons.length].focus();
+  });
+}
+
 function decorateDateFields(root) {
   const fields=root.querySelectorAll('.date-field input[type="date"]');
   if(!fields.length)return;
@@ -182,18 +329,10 @@ function decorateDateFields(root) {
     calendar.style.top=Math.max(gap,Math.min(top,innerHeight-height-gap))+'px';
   };
   const render=()=>{
-    const year=month.getUTCFullYear(),index=month.getUTCMonth(),current=today();
-    const offset=(month.getUTCDay()+6)%7;
-    const cursor=new Date(month);
-    cursor.setUTCMonth(index+1,0);
-    const monthName=calendarMonth.format(month);
-    title.textContent=monthName[0].toLocaleUpperCase('ru')+monthName.slice(1)+' '+year;
-    const blanks='<span aria-hidden="true"></span>'.repeat(offset);
-    days.innerHTML=blanks+Array.from({length:cursor.getUTCDate()},(_,i)=>{
-      cursor.setUTCMonth(index,i+1);
-      const date=calendarIso(cursor);
-      return `<button type="button" data-calendar-date="${date}" aria-label="${calendarDate.format(cursor)}" aria-pressed="${date===field.value}" ${date===current?'aria-current="date"':''} ${allowed(date)?'':'disabled'}><span>${i+1}</span></button>`;
-    }).join('');
+    const current=today();
+    title.textContent=monthHeading(month);
+    days.innerHTML=monthDays(month,(date,label,number)=>
+      `<button type="button" data-calendar-date="${date}" aria-label="${label}" aria-pressed="${date===field.value}" ${date===current?'aria-current="date"':''} ${allowed(date)?'':'disabled'}><span>${number}</span></button>`);
     calendar.querySelector('[data-calendar="reset"]').hidden=!field.value;
     position();
   };

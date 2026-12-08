@@ -1144,13 +1144,17 @@
       "radiusToken": "radii.variables.radius/16"
     },
     "input": {
-      "backgroundToken": "appearance.colorOverrides.surfaces/background",
+      "backgroundToken": "colors.surfaces/background",
+      "on-backgroundToken": "colors.surfaces/surface-1",
       "foregroundToken": "appearance.colorOverrides.text/main-on-surface",
       "placeholderToken": "appearance.colorOverrides.text/secondary-on-surface",
       "borderToken": "appearance.colors.controlBorder",
       "hoverBorderToken": "appearance.colors.divider",
       "focusBorderToken": "appearance.colors.buttonFill",
       "radiusToken": "radii.variables.radius/full"
+    },
+    "checkbox": {
+      "checkedToken": "appearance.colorOverrides.text/main-on-surface"
     },
     "divider": {
       "colorToken": "appearance.colors.divider"
@@ -1264,7 +1268,7 @@
       "radius": 22
     },
     "states": {
-      "trackBackgroundToken": "appearance.colorOverrides.surfaces/background",
+      "trackBackgroundToken": "colors.surfaces/background",
       "inactiveForegroundToken": "appearance.colorOverrides.text/main-on-surface",
       "inactiveHoverBackgroundToken": "appearance.colorOverrides.surfaces/surface-2",
       "inactivePressedBackgroundToken": "toggle.states.inactiveHoverBackgroundToken",
@@ -1282,6 +1286,7 @@
       "selected": "#E4EAFD",
       "selected-foreground": "#3253B0",
       "row-toner": "rgba(7,7,7,0.03)",
+      "weekend-label": "var(--ic-error-main)",
       "header-divider": "#ADABB0",
       "tree-shadow": "rgba(0,0,0,0.10)",
       "backend": "#7C28E3",
@@ -1304,7 +1309,7 @@
       "epic-row-height": 42,
       "module-row-height": 42,
       "period-row-height": 42,
-      "bar-height": 32,
+      "bar-height": 24,
       "progress-size": 20
     }
   }
