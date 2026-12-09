@@ -2,5 +2,16 @@
   "name": "living-roadmap",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node server.js", "test": "node --test tests/*.test.js" }
+  "scripts": {
+    "start": "python3 server.py",
+    "test": "node --test tests/*.test.js",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
 }

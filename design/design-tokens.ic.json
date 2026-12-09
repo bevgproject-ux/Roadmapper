@@ -205,6 +205,7 @@
       "font-weight/light": 300,
       "font-weight/medium": 500,
       "font-weight/regular": 400,
+      "font-weight/semibold": 600,
       "line-height/Body/lg": 20,
       "line-height/Body/md": 18,
       "line-height/Body/sm": 16,
@@ -244,7 +245,7 @@
       "Heading/h1": {
         "fontName": {
           "family": "Moscow Sans W",
-          "style": "Bold"
+          "style": "Medium"
         },
         "fontSize": 48,
         "lineHeight": {
@@ -264,13 +265,13 @@
           "fontSize": "font-size/Heading/h1",
           "fontFamily": "typography/font-family",
           "lineHeight": "line-height/Heading/h1",
-          "fontWeight": "font-weight/bold"
+          "fontWeight": "font-weight/semibold"
         }
       },
       "Heading/h2": {
         "fontName": {
           "family": "Moscow Sans W",
-          "style": "Bold"
+          "style": "Medium"
         },
         "fontSize": 40,
         "lineHeight": {
@@ -290,13 +291,13 @@
           "fontSize": "font-size/Heading/h2",
           "fontFamily": "typography/font-family",
           "lineHeight": "line-height/Heading/h2",
-          "fontWeight": "font-weight/bold"
+          "fontWeight": "font-weight/semibold"
         }
       },
       "Heading/h3": {
         "fontName": {
           "family": "Moscow Sans W",
-          "style": "Bold"
+          "style": "Medium"
         },
         "fontSize": 32,
         "lineHeight": {
@@ -316,13 +317,13 @@
           "fontSize": "font-size/Heading/h3",
           "fontFamily": "typography/font-family",
           "lineHeight": "line-height/Heading/h3",
-          "fontWeight": "font-weight/bold"
+          "fontWeight": "font-weight/semibold"
         }
       },
       "Heading/h4": {
         "fontName": {
           "family": "Moscow Sans W",
-          "style": "Bold"
+          "style": "Medium"
         },
         "fontSize": 24,
         "lineHeight": {
@@ -342,13 +343,13 @@
           "fontSize": "font-size/Heading/h4",
           "fontFamily": "typography/font-family",
           "lineHeight": "line-height/Heading/h4",
-          "fontWeight": "font-weight/bold"
+          "fontWeight": "font-weight/semibold"
         }
       },
       "Heading/h5": {
         "fontName": {
           "family": "Moscow Sans W",
-          "style": "Bold"
+          "style": "Medium"
         },
         "fontSize": 20,
         "lineHeight": {
@@ -368,13 +369,13 @@
           "fontSize": "font-size/Heading/h5",
           "fontFamily": "typography/font-family",
           "lineHeight": "line-height/Heading/h5",
-          "fontWeight": "font-weight/bold"
+          "fontWeight": "font-weight/semibold"
         }
       },
       "Heading/h6": {
         "fontName": {
           "family": "Moscow Sans W",
-          "style": "Bold"
+          "style": "Medium"
         },
         "fontSize": 18,
         "lineHeight": {
@@ -394,7 +395,7 @@
           "fontSize": "font-size/Heading/h6",
           "fontFamily": "typography/font-family",
           "lineHeight": "line-height/Heading/h6",
-          "fontWeight": "font-weight/bold"
+          "fontWeight": "font-weight/semibold"
         }
       },
       "Subtitle/xlg": {
@@ -1291,9 +1292,28 @@
       "tree-shadow": "rgba(0,0,0,0.10)",
       "backend": "#7C28E3",
       "frontend": "#016EFF",
-      "design": "#E32525",
-      "analytics": "#089E17",
-      "backend-unstarted": "#CBA5F8"
+      "design": "#9C57F1",
+      "analytics": "#3253B0",
+      "bigdata": "#494152",
+      "other": "#767676",
+      "backend-unstarted": "#CBA5F8",
+      "header-gradient-start": "#E3D7FA",
+      "header-gradient-middle": "#EFE7FA",
+      "warning-background": "#FFF1DE",
+      "warning-foreground": "#7D400D",
+      "status-active-background": "#E4EAFD",
+      "status-active-foreground": "#3253B0",
+      "status-done-background": "#ECE4F9",
+      "status-done-foreground": "#56308A",
+      "team-0": "#9C57F1",
+      "team-1": "#016EFF",
+      "team-2": "#7C28E3",
+      "team-3": "#3253B0",
+      "team-4": "#494152",
+      "team-5": "#767676",
+      "team-6": "#32658C",
+      "team-7": "#65559B",
+      "table-shadow": "0 4px 20px rgba(32,26,40,0.10), 0 1px 4px rgba(32,26,40,0.07)"
     },
     "dimensions": {
       "sidebar-width": 320,

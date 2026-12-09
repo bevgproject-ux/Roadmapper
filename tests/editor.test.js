@@ -1,206 +1,56 @@
-import {test} from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
-import * as model from '../model.js';
+import {
+  createProject,
+  duplicateModule,
+  editEpic,
+  updateModule,
+  moveModule,
+  moveTeam,
+  rowsOf,
+  preferredTeams,
+} from '../model.js';
 
-test('Редактор: переключатели, счетчики, localStorage, перезагрузка и просмотр эталона',async()=>{
-  const original=model.demo(),version=model.snapshot(original,'Исходный');
-  let saved=JSON.stringify({project:original,versions:[version]});
-  let dialogAnswer=true,fieldError='';
-  function mount(){
-    let chooseRange,chooseStatus;
-    const listeners={},root={innerHTML:'',addEventListener(type,fn){(listeners[type]??=[]).push(fn);},querySelector(){return null;}};
-    const context=vm.createContext({model,ui:{openDialog:async()=>dialogAnswer,setFieldError(_field,message){fieldError=message;},fieldErrorMessage(){return '';},decorateControls(){},syncDisclosure(){},handleComponentKey(){return false;},captureViewState(){return null;},restoreViewState(){},showStatus(){},openDateRange(_root,_anchor,_range,save){chooseRange=save;},openStatusOptions(_root,_anchor,_options,_selected,save){chooseStatus=save;}},structuredClone,Date,Set,Map,Number,String,Math,console,
-      localStorage:{getItem:()=>saved,setItem:(key,value)=>{saved=value;}},
-      document:{querySelector:selector=>selector==='#editor'?{checkValidity:()=>true}:root},window:{addEventListener(){}},confirm:()=>true});
-    const source=readFileSync(new URL('../app.js',import.meta.url),'utf8').replace(/^import \{([^}]+)\} from '.\/model.js';/,'const {$1}=model;').replace(/import \{([^}]+)\} from '.\/ui.js';/,'const {$1}=ui;');
-    vm.runInContext(source,context);
-    return {root,submit(target){listeners.submit.forEach(fn=>fn({target,preventDefault(){}}));},rename(id,value){this.submit({dataset:{mapName:id},querySelector:()=>({value,placeholder:'Введите название',focus(){}})});},chooseRange(start,end){chooseRange(start,end);},async click(action,id='',type=''){const button={dataset:{action,id,type}};await Promise.all(listeners.click.map(fn=>fn({target:{closest:()=>button}})));},change(dataset,checked){listeners.change.forEach(fn=>fn({target:{dataset,checked}}));},mapMode(value){listeners.change.forEach(fn=>fn({target:{id:'map-mode',dataset:{},value}}));},nameId(){return this.root.innerHTML.match(/data-map-name="([^"]+)"/)?.[1];},saveTeams(id){this.submit({dataset:{mapTeams:id}});},chooseStatus(value){chooseStatus(value);},projectField(key,value){listeners.input.forEach(fn=>fn({target:{dataset:{key},value,closest:()=>null}}));},teamName(value){listeners.input.forEach(fn=>fn({target:{dataset:{key:'newTeamName'},value}}));}};
-  }
-  let ui=mount();
-  assert.doesNotMatch(ui.root.innerHTML,/<aside class="settings-panel"/);
-  const team=original.teams[0],[a,b]=original.epics[0].modules;
-  await ui.click('module-teams',a.id);assert.match(ui.root.innerHTML,/<legend>Команды проекта<\/legend>/);
-  const showTeam=(module,checked)=>ui.change({participation:'disabledTeamIds',moduleId:module.id,teamId:team.id},checked);
-  const existingPeriod=a.periods.find(p=>p.teamId===team.id);
-  const beforeTeams=saved;
-  showTeam(a,false);
-  assert.equal(saved,beforeTeams);
-  await ui.click('cancel-module-teams',a.id);
-  assert.equal(saved,beforeTeams);
-  await ui.click('module-teams',a.id);
-  showTeam(a,false);
-  ui.saveTeams(a.id);
-  let p=JSON.parse(saved).project;
-  assert.equal(model.visiblePeriods(p,p.epics[0].modules[0]).length,4);
-  assert.equal(model.visiblePeriods(p,p.epics[0].modules[1]).length,5);
-  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-period="${existingPeriod.id}"`));
-  await ui.click('toggle-panel');
-  await ui.click('project-team',team.id);
-  assert.match(ui.root.innerHTML,/aria-labelledby="settings-title"/);
-  assert.doesNotMatch(ui.root.innerHTML,/settings-tab-modules/);
-  assert.deepEqual(JSON.parse(saved).project,p);
-  await ui.click('project-team',team.id);
-  ui.submit();
-  ui=mount();p=JSON.parse(saved).project;
-  assert.equal(model.visiblePeriods(p,p.epics[0].modules[0]).length,4);
-  assert.equal(model.visiblePeriods(p,p.epics[0].modules[1]).length,5);
-  assert.doesNotMatch(ui.root.innerHTML,/data-map-teams=/);
-  await ui.click('module-teams',a.id);
-  showTeam(a,true);
-  ui.saveTeams(a.id);
-  assert.deepEqual(JSON.parse(saved).project.epics[0].modules[0].periods,a.periods);
-  assert.match(ui.root.innerHTML,new RegExp(`data-bar="${existingPeriod.id}"`));
-  await ui.click('module-teams',a.id);
-  ui.change({participation:'onDemandTeamIds',moduleId:a.id,teamId:team.id},true);
-  ui.saveTeams(a.id);
-  assert.match(ui.root.innerHTML,/ondemand-bar[^>]*><span>По запросу<\/span><img[^>]*check-dark\.svg/);
-  assert.deepEqual(JSON.parse(saved).versions[0],version);
-  ui.mapMode('history');assert.doesNotMatch(ui.root.innerHTML,/settings-panel/);
-  assert.match(ui.root.innerHTML,/Сохраненная раскладка/);
-  ui.mapMode('work');
-  assert.doesNotMatch(ui.root.innerHTML,/>Редактор<|>Сохранено<|<b>1<\/b>|class="page-title"[^]*data-action="project-settings"/);
-  assert.doesNotMatch(ui.root.innerHTML,/<aside class="settings-panel"/);assert.match(ui.root.innerHTML,/data-action="toggle-panel"[^>]*aria-expanded="false"/);
-  await ui.click('toggle-panel');assert.match(ui.root.innerHTML,/<aside class="settings-panel"/);
-  await ui.click('add-team');ui.teamName('Новая команда пилота');
-  await ui.click('toggle-panel');await ui.click('toggle-panel');assert.match(ui.root.innerHTML,/value="Новая команда пилота"/);
-  await ui.click('confirm-team');
-  assert.ok(!JSON.parse(saved).project.teams.some(t=>t.name==='Новая команда пилота'));
-  ui.submit();await ui.click('toggle-panel');
-  const created=JSON.parse(saved).project.teams.find(t=>t.name==='Новая команда пилота');
-  assert.ok(created?.custom);assert.equal(JSON.parse(saved).project.epics[0].modules[0].periods.filter(x=>x.teamId===created.id).length,1);
-  const periodsBeforeRename=JSON.parse(saved).project.epics.flatMap(e=>e.modules.flatMap(m=>m.periods));
-  await ui.click('edit-team',created.id);assert.match(ui.root.innerHTML,/value="Новая команда пилота"/);
-  ui.teamName('Переименованная команда');await ui.click('cancel-team');
-  assert.equal(JSON.parse(saved).project.teams.find(t=>t.id===created.id).name,'Новая команда пилота');
-  await ui.click('edit-team',created.id);ui.teamName('Дизайн');await ui.click('confirm-team');
-  assert.equal(JSON.parse(saved).project.teams.find(t=>t.id===created.id).name,'Новая команда пилота');
-  ui.teamName('Переименованная команда');await ui.click('confirm-team');
-  ui.submit();await ui.click('toggle-panel');
-  assert.equal(JSON.parse(saved).project.teams.find(t=>t.id===created.id).name,'Переименованная команда');
-  assert.deepEqual(JSON.parse(saved).project.epics.flatMap(e=>e.modules.flatMap(m=>m.periods)),periodsBeforeRename);
-  dialogAnswer=null;await ui.click('remove-team',created.id);assert.ok(JSON.parse(saved).project.teams.some(t=>t.id===created.id));
-  dialogAnswer=true;await ui.click('remove-team',created.id);
-  assert.ok(JSON.parse(saved).project.teams.some(t=>t.id===created.id));
-  ui.submit();await ui.click('toggle-panel');
-  assert.ok(!JSON.parse(saved).project.teams.some(t=>t.id===created.id));
-  assert.ok(!JSON.parse(saved).project.epics.some(e=>e.modules.some(m=>m.periods.some(x=>x.teamId===created.id))));
-  await ui.click('remove-team',team.id);assert.ok(JSON.parse(saved).project.teams.some(t=>t.id===team.id));
-  assert.deepEqual(JSON.parse(saved).versions[0],version);
+test('Копирование независимо, порядок строк соответствует структуре карты', () => {
+  const { map } = createProject('Пилот');
+  const module = updateModule(map, null, 'Модуль', ['design', 'frontend'], []);
+  module.periods[0].comment = 'Пример';
+  const copy = duplicateModule(map, module.id);
+  assert.notEqual(copy.periods[0].id, module.periods[0].id);
+  assert.equal(copy.periods[0].comment, 'Пример');
+  copy.periods[0].comment = 'Копия';
+  assert.equal(module.periods[0].comment, 'Пример');
+  assert.ok(editEpic(map, copy.id, 'new', 'Эпик'));
+  const epic = map.nodes[1];
+  assert.ok(moveModule(map, module.id, epic.id, 'inside'));
+  assert.deepEqual(
+    rowsOf(map)
+      .filter((row) => row.kind !== 'team')
+      .map((row) => row.id),
+    [epic.id, copy.id, module.id],
+  );
+  const [a, b] = module.periods;
+  assert.ok(moveTeam(map, module.id, a.id, b.id, true));
+  assert.deepEqual(
+    preferredTeams(map),
+    copy.periods.map((period) => period.teamId),
+  );
+  assert.deepEqual(
+    rowsOf(map)
+      .filter((row) => row.module?.id === module.id)
+      .map((row) => row.id),
+    [module.id, b.id, a.id],
+  );
+  assert.ok(moveModule(map, copy.id, 'root', 'root'));
+  assert.equal(map.nodes.at(-1), copy);
+});
 
-  const initialWorkspace=JSON.parse(saved);
-  await ui.click('create-project');
-  assert.deepEqual(JSON.parse(saved),initialWorkspace);
-  await ui.click('switch-project',original.id);
-  assert.deepEqual(JSON.parse(saved),initialWorkspace);
-
-  await ui.click('create-project');
-  await ui.click('project-team','','design');
-  assert.deepEqual(JSON.parse(saved),initialWorkspace);
-  ui.projectField('name','Проект пилота');
-  ui.projectField('scaleStart','2026-12-01');
-  ui.projectField('scaleEnd','2027-01-31');
-  ui.submit();
-  const createdProject=JSON.parse(saved).project;
-  assert.notEqual(createdProject.id,original.id);
-  assert.equal(createdProject.teams.length,1);
-  assert.equal(JSON.parse(saved).projects.length,initialWorkspace.projects.length+1);
-  assert.doesNotMatch(ui.root.innerHTML,/settings-panel" id=/);
-  assert.deepEqual(createdProject.epics,[]);
-  const firstDraft=ui.nameId();
-  await ui.click('cancel-map-name',firstDraft);
-  assert.equal(ui.nameId(),undefined);
-  assert.deepEqual(JSON.parse(saved).project.epics,[]);
-  await ui.click('add-epic');
-  const epicId=ui.nameId();
-  ui.rename(epicId,'   ');
-  assert.equal(fieldError,'Введите название');
-  assert.deepEqual(JSON.parse(saved).project.epics,[]);
-  ui.rename(epicId,'  Пилот  ');
-  assert.equal(JSON.parse(saved).project.epics[0].name,'Пилот');
-
-  await ui.click('add-module',epicId);
-  assert.match(ui.root.innerHTML,/Команды проекта/);
-  const firstModuleDraft=ui.nameId();
-  await ui.click('cancel-map-name',firstModuleDraft);
-  assert.deepEqual(JSON.parse(saved).project.epics[0].modules,[]);
-  await ui.click('add-module',epicId);
-  const moduleId=ui.nameId();
-  ui.rename(moduleId,'  Интерфейс  ');
-  const [module]=JSON.parse(saved).project.epics[0].modules;
-  const [period]=module.periods;
-  assert.equal(module.name,'Интерфейс');
-  assert.equal(model.visiblePeriods(JSON.parse(saved).project,module).length,1);
-  const start=createdProject.scaleStart,end=model.addDays(start,5);
-  assert.deepEqual([period.start,period.end],[start,start]);
-  assert.match(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
-  await ui.click('toggle-map-row',epicId);
-  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
-  assert.match(ui.root.innerHTML,/class="roadmap-module-count"/);
-  await ui.click('toggle-map-row',epicId);
-  await ui.click('toggle-range',period.id);
-  ui.chooseRange('','');
-  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
-  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-action="toggle-period-editor" data-id="${period.id}"`));
-  assert.equal(JSON.parse(saved).project.epics[0].modules[0].periods[0].progress,0);
-  await ui.click('toggle-range',period.id);
-  ui.chooseRange(start,end);
-  await ui.click('toggle-period-editor',period.id);
-  ui.chooseStatus(50);
-  assert.match(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
-  const savedPeriod=JSON.parse(saved).project.epics[0].modules[0].periods[0];
-  assert.deepEqual([savedPeriod.start,savedPeriod.end,savedPeriod.progress],[start,end,50]);
-  await ui.click('module-teams',module.id);
-  ui.change({participation:'disabledTeamIds',moduleId:module.id,teamId:period.teamId},false);
-  assert.match(ui.root.innerHTML,new RegExp(`data-period="${period.id}"`));
-  ui.saveTeams(module.id);
-  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-period="${period.id}"`));
-  assert.doesNotMatch(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
-
-  ui=mount();
-  assert.doesNotMatch(ui.root.innerHTML,/data-map-teams=/);
-  await ui.click('module-teams',module.id);
-  ui.change({participation:'disabledTeamIds',moduleId:module.id,teamId:period.teamId},true);
-  ui.saveTeams(module.id);
-  assert.match(ui.root.innerHTML,new RegExp(`data-bar="${period.id}"`));
-  assert.deepEqual(JSON.parse(saved).project.epics[0].modules[0].periods[0],savedPeriod);
-  await ui.click('edit-map-name',moduleId);
-  ui.rename(moduleId,'Интерфейс пилота');
-  assert.equal(JSON.parse(saved).project.epics[0].modules[0].name,'Интерфейс пилота');
-
-  await ui.click('add-module',epicId);
-  const secondId=ui.nameId();
-  ui.change({participation:'disabledTeamIds',moduleId:secondId,teamId:period.teamId},false);
-  ui.rename(secondId,'Без команд');
-  const newProject=JSON.parse(saved).project;
-  assert.equal(model.visiblePeriods(newProject,newProject.epics[0].modules[1]).length,0);
-  await ui.click('edit-map-name',epicId);
-  ui.rename(epicId,'Новый пилот');
-  assert.equal(JSON.parse(saved).project.epics[0].name,'Новый пилот');
-  dialogAnswer=null;
-  await ui.click('remove-epic',epicId);
-  assert.equal(JSON.parse(saved).project.epics.length,1);
-  dialogAnswer=true;
-  await ui.click('remove-epic',epicId);
-  assert.equal(JSON.parse(saved).project.epics.length,0);
-  assert.doesNotMatch(ui.root.innerHTML,/Изменения сохранены/);
-  assert.match(ui.root.innerHTML,/>Сохранить версию</);
-
-  dialogAnswer=null;
-  await ui.click('delete-project');
-  assert.equal(JSON.parse(saved).project.id,createdProject.id);
-  dialogAnswer=true;
-  await ui.click('delete-project');
-  assert.deepEqual(JSON.parse(saved),initialWorkspace);
-
-  for(const entry of initialWorkspace.projects){
-    await ui.click('switch-project',entry.project.id);
-    await ui.click('delete-project');
-  }
-  ui=mount();
-  assert.deepEqual(JSON.parse(saved).projects,[]);
-  assert.match(ui.root.innerHTML,/Проекты · 0/);
-  ui.submit();
-  assert.equal(JSON.parse(saved).projects.length,1);
+test('Отключение команды скрывает ее строку, повторное включение возвращает данные', () => {
+  const { map } = createProject('Пилот');
+  const module = updateModule(map, null, 'Модуль', ['design'], []);
+  module.periods[0].owner = 'Анна';
+  updateModule(map, module.id, 'Модуль', [], []);
+  assert.equal(rowsOf(map).length, 1);
+  updateModule(map, module.id, 'Модуль', ['design'], []);
+  assert.equal(rowsOf(map)[1].period.owner, 'Анна');
 });

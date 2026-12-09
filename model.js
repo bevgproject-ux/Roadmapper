@@ -1,128 +1,265 @@
-export const uid = () => globalThis.crypto.randomUUID();
-export const clone = value => structuredClone(value);
-export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-export const day = value => Date.parse(value + 'T00:00:00Z') / 86400000;
-export const date = n => new Date(n * 86400000).toISOString().slice(0,10);
-export const addDays = (value, count) => date(day(value) + count);
-export const fmt = value => value ? value.split('-').reverse().join('.') : 'Без срока';
-export const status = n => n === 0 ? 'Не начато' : n === 100 ? 'Готово' : `В работе · ${n}%`;
-export function approximate(start, count, unit) {
-  if (unit === 'days') return addDays(start, count - 1);
-  if (unit === 'weeks') return addDays(start, count * 7 - 1);
-  const [y,m,d] = start.split('-').map(Number);
-  const first = new Date(Date.UTC(y, m - 1 + count, 1));
-  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth()+1,0)).getUTCDate();
-  const end = date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(d,last))/86400000);
-  return d > last ? end : addDays(end, -1);
+export const STORAGE_KEY = 'roadmapper-spec-v1';
+export const DAY = 86_400_000;
+export const STATUSES = {
+  pending: 'Не начато',
+  active: 'В процессе',
+  done: 'Готово',
+};
+
+const PRESETS = [
+  ['design', 'Дизайн'],
+  ['frontend', 'Фронтенд'],
+  ['backend', 'Бэкенд'],
+  ['analytics', 'Аналитика'],
+  ['data', 'Большие данные'],
+];
+
+export const uuid = () => crypto.randomUUID();
+export const day = (value) => Date.parse(value + 'T00:00:00Z') / DAY;
+export const iso = (value) => new Date(value * DAY).toISOString().slice(0, 10);
+export const addDays = (value, delta) => iso(day(value) + delta);
+export function today() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join('-');
 }
-export function shiftPeriod(original, shift, edge='move') {
-  const p=clone(original);
-  if(edge==='start') p.start=addDays(p.start,Math.min(shift,day(p.end)-day(p.start)));
-  else if(edge==='end') p.end=addDays(p.end,Math.max(shift,day(p.start)-day(p.end)));
-  else {p.start=addDays(p.start,shift);p.end=p.mode==='approx'?approximate(p.start,p.duration,p.unit):addDays(p.end,shift);}
-  if(edge!=='move'&&p.mode==='approx'){p.duration=day(p.end)-day(p.start)+1;p.unit='days';}
-  return p;
+export const formatDate = (value) =>
+  value ? value.split('-').reverse().join('.') : '';
+export const duration = ({ start, end }) =>
+  start && end ? day(end) - day(start) + 1 : 0;
+export const needsAttention = (period, date) =>
+  period.status === 'pending' &&
+  period.start &&
+  period.end &&
+  period.start <= date &&
+  date <= period.end;
+
+export function createProject(name) {
+  return {
+    id: uuid(),
+    map: {
+      name,
+      teams: PRESETS.map(([id, name], color) => ({ id, name, color })),
+      nodes: [],
+      events: [],
+      nextModuleOrder: 1,
+    },
+    versions: [],
+  };
 }
-export function blank() {
-  const t = today();
-  return { id: uid(), name: 'Новый проект', teams: [], epics: [], releases: [], releaseId: '', scaleStart: t.slice(0,7)+'-01', scaleEnd: approximate(t.slice(0,7)+'-01',6,'months') };
-}
-export function demo() {
-  const p = blank(); p.name = 'Единая платформа безопасности';
-  p.teams = ['Дизайн','Фронтенд','Бэкенд','Аналитика','Сопровождение'].map((name,i)=>({id:uid(),name,type:['design','frontend','backend','analytics','other'][i]}));
-  const start = p.scaleStart;
-  p.releases = [{id:uid(),name:'Первый запуск',date:addDays(start,95)}]; p.releaseId = p.releases[0].id;
-  p.epics = ['Контроль доступа','Ситуационный центр'].map((name,e)=>({id:uid(),name,modules:['Рабочее место оператора','Отчеты и события'].map((name,m)=>({id:uid(),name,periods:p.teams.map((t,i)=>({id:uid(),teamId:t.id,mode:i===4?'ondemand':i===3?'approx':'exact',start:i===4?'':addDays(start,e*40+m*18+[0,15,10,0][i]),end:i===4?'':addDays(start,e*40+m*18+[20,48,40,13][i]),duration:2,unit:'weeks',progress:[100,40,25,100,0][i],comment:i===1?'Согласовать передачу макетов':''}))}))}));
-  return p;
-}
-function demoEntry(index) {
-  const project=demo();
-  const names=['Единая платформа безопасности','Контроль транспортных узлов','Мониторинг инцидентов'];
-  const epics=[['Контроль доступа','Ситуационный центр'],['Досмотр транспорта','Управление пропусками'],['Обработка событий','Аналитика инцидентов']];
-  const modules=[['Рабочее место оператора','Отчеты и события'],['Проверка документов','Маршруты досмотра'],['Лента инцидентов','Карточка расследования']];
-  project.name=names[index];
-  project.epics.forEach((e,i)=>{e.name=epics[index][i];e.modules.forEach((m,j)=>{m.name=modules[index][j];if(index===2)m.periods.forEach(p=>p.progress=p.mode==='ondemand'?0:Math.max(0,p.progress-20));});});
-  const version=snapshot(project,'Согласованный план');
-  const period=project.epics[0].modules[0].periods[1];
-  period.start=addDays(period.start,3+index*2);period.end=addDays(period.end,3+index*2);period.comment='Перенос после уточнения требований';
-  return {project,versions:[version]};
-}
-export function syncWorkspace(state) {
-  const entry={project:clone(state.project),versions:clone(state.versions)};
-  const projects=(state.projects||[]).map(p=>p.project.id===entry.project.id?entry:clone(p));
-  if(!projects.some(p=>p.project.id===entry.project.id))projects.push(entry);
-  return {...state,schemaVersion:2,activeProjectId:entry.project.id,projects};
-}
-export function prepareWorkspace(saved) {
-  if(saved?.project&&Array.isArray(saved.versions)&&Array.isArray(saved.projects)&&saved.projects.length)return syncWorkspace(saved);
-  const first=saved?.project&&Array.isArray(saved.versions)?{project:clone(saved.project),versions:clone(saved.versions)}:demoEntry(0);
-  return syncWorkspace({...first,projects:[first,demoEntry(1),demoEntry(2)]});
-}
-export function selectWorkspaceProject(state,id) {
-  const workspace=syncWorkspace(state),entry=workspace.projects.find(p=>p.project.id===id);
-  return entry?{...workspace,project:clone(entry.project),versions:clone(entry.versions),activeProjectId:id}:workspace;
-}
-// Отсутствие настроек означает прежнее участие; строки никогда не удаляются.
-const teamTypeOrder=['design','frontend','backend','analytics'];
-const teamPriority=type=>teamTypeOrder.includes(type)?teamTypeOrder.indexOf(type):teamTypeOrder.length;
-export const projectTeams = p => p.teams.filter(t => !(p.disabledTeamIds || []).includes(t.id))
-  .sort((a,b)=>teamPriority(a.type)-teamPriority(b.type));
-export const moduleTeams = (p,m) => projectTeams(p).filter(t => !(m.disabledTeamIds || []).includes(t.id));
-export function visiblePeriods(p,m) {
-  const ids = new Set(moduleTeams(p,m).map(t=>t.id));
-  const periods=m.periods.filter(x=>ids.has(x.teamId));
-  const onDemand=new Set(m.onDemandTeamIds||[]);
-  const isOnDemand=x=>x.mode==='ondemand'||onDemand.has(x.teamId);
-  let start='',end='';
-  for(const x of periods){
-    if(isOnDemand(x)||!x.start||!x.end)continue;
-    if(!start||x.start<start)start=x.start;
-    if(!end||x.end>end)end=x.end;
+
+export const modulesOf = (map) =>
+  map.nodes.flatMap((node) => (node.kind === 'epic' ? node.modules : [node]));
+export const findModule = (map, id) =>
+  modulesOf(map).find((module) => module.id === id);
+export const findPeriod = (map, moduleId, periodId) =>
+  findModule(map, moduleId)?.periods.find((period) => period.id === periodId);
+export const preferredTeams = (map) => {
+  const latest = modulesOf(map).reduce(
+    (last, item) => (!last || item.order > last.order ? item : last),
+    null,
+  );
+  return latest
+    ? latest.periods.map((period) => period.teamId)
+    : map.teams.slice(0, PRESETS.length).map((team) => team.id);
+};
+export const createPeriod = (teamId) => ({
+  id: uuid(),
+  teamId,
+  owner: '',
+  start: '',
+  end: '',
+  status: 'pending',
+  comment: '',
+});
+
+export function updateModule(map, id, name, teamIds, newNames) {
+  const module = id
+    ? findModule(map, id)
+    : {
+        id: uuid(),
+        kind: 'module',
+        order: map.nextModuleOrder++,
+        periods: [],
+      };
+  if (!module) return;
+  const selected = new Set(teamIds);
+  for (const name of newNames) {
+    let team = map.teams.find(
+      (item) =>
+        item.name.toLocaleLowerCase('ru') === name.toLocaleLowerCase('ru'),
+    );
+    if (!team) {
+      team = { id: uuid(), name, color: map.teams.length };
+      map.teams.push(team);
+    }
+    selected.add(team.id);
   }
-  return periods.map(x=>{
-    const period=isOnDemand(x)?{...x,mode:'ondemand',start,end}:x;
-    return (!period.start||!period.end)&&period.progress?{...period,progress:0}:period;
-  });
+  module.name = name;
+  const previous = [...module.periods, ...(module.inactivePeriods || [])];
+  module.periods = [...selected].map(
+    (teamId) =>
+      previous.find((period) => period.teamId === teamId) ||
+      createPeriod(teamId),
+  );
+  module.inactivePeriods = previous.filter(
+    (period) => !selected.has(period.teamId),
+  );
+  if (!id) map.nodes.push(module);
+  return module;
 }
-export function prepareParticipation(p) {
-  for (const e of p.epics) for (const m of e.modules) {
-    // Прежнее отсутствие строк сохраняем как явное исключение только в черновике.
-    if (!m.disabledTeamIds) m.disabledTeamIds=p.teams.filter(t=>!m.periods.some(x=>x.teamId===t.id)).map(t=>t.id);
+
+function moduleLocation(map, id) {
+  for (const node of map.nodes) {
+    if (node.id === id && node.kind === 'module')
+      return { list: map.nodes, module: node };
+    if (node.kind === 'epic') {
+      const module = node.modules.find((item) => item.id === id);
+      if (module) return { list: node.modules, module };
+    }
   }
-  return p;
+  return null;
 }
-export function ensureTeamPeriods(p,m,{emptyDates=false,singleDay=false}={}) {
-  for (const t of projectTeams(p)) if (!m.periods.some(x=>x.teamId===t.id)) {
-    m.periods.push({id:uid(),teamId:t.id,mode:'exact',start:emptyDates?'':p.scaleStart,end:emptyDates?'':singleDay?p.scaleStart:addDays(p.scaleStart,13),duration:2,unit:'weeks',progress:0,comment:''});
+
+export function duplicateModule(map, id) {
+  const location = moduleLocation(map, id);
+  if (!location) return;
+  const { list, module } = location;
+  const copy = structuredClone(module);
+  copy.id = uuid();
+  copy.order = map.nextModuleOrder++;
+  copy.name += ' (копия)';
+  for (const period of [...copy.periods, ...(copy.inactivePeriods || [])])
+    period.id = uuid();
+  list.splice(list.indexOf(module) + 1, 0, copy);
+  return copy;
+}
+
+export function editEpic(map, moduleId, epicId, name) {
+  const source = moduleLocation(map, moduleId);
+  if (!source) return false;
+  const target = map.nodes.find(
+    (node) => node.kind === 'epic' && node.id === epicId,
+  );
+  if (target?.modules === source.list) return false;
+  source.list.splice(source.list.indexOf(source.module), 1);
+  if (target) target.modules.push(source.module);
+  else if (name)
+    map.nodes.push({
+      id: uuid(),
+      kind: 'epic',
+      name,
+      modules: [source.module],
+    });
+  else map.nodes.push(source.module);
+  return true;
+}
+
+export function moveModule(map, sourceId, targetId, position) {
+  if (sourceId === targetId) return false;
+  const source = moduleLocation(map, sourceId);
+  const target = moduleLocation(map, targetId);
+  const epic = map.nodes.find(
+    (node) => node.kind === 'epic' && node.id === targetId,
+  );
+  if (!source || (!target && !epic && position !== 'root')) return false;
+  const list =
+    position === 'root' ? map.nodes : epic ? epic.modules : target.list;
+  if (
+    position === 'inside' &&
+    epic?.modules === source.list &&
+    source.list.at(-1) === source.module
+  )
+    return false;
+  source.list.splice(source.list.indexOf(source.module), 1);
+  const index = target
+    ? list.indexOf(target.module) + Number(position === 'after')
+    : list.length;
+  list.splice(index, 0, source.module);
+  return true;
+}
+
+export function moveTeam(map, moduleId, sourceId, targetId, after) {
+  const periods = findModule(map, moduleId)?.periods;
+  if (!periods || sourceId === targetId) return false;
+  const source = periods.find((period) => period.id === sourceId);
+  const target = periods.find((period) => period.id === targetId);
+  if (!source || !target) return false;
+  periods.splice(periods.indexOf(source), 1);
+  periods.splice(periods.indexOf(target) + Number(after), 0, source);
+  return true;
+}
+
+export function periodChange(period, days, edge) {
+  if (edge === 'start') {
+    return {
+      start: iso(Math.min(day(period.start) + days, day(period.end))),
+      end: period.end,
+    };
   }
-}
-export function toggleParticipation(target, key, id) {
-  const ids=target[key] || [];
-  target[key]=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];
-}
-export function flatten(p) {
-  return p.epics.flatMap(e=>e.modules.flatMap(m=>visiblePeriods(p,m).map(x=>({...x,epic:e.name,module:m.name,moduleId:m.id,team:p.teams.find(t=>t.id===x.teamId)?.name || 'Команда'}))));
-}
-export function changes(before, after) {
-  const a = new Map(flatten(before).map(x=>[x.id,x])), b = new Map(flatten(after).map(x=>[x.id,x]));
-  const result = [];
-  const modules=p=>new Map(p.epics.flatMap(e=>e.modules.map(m=>[m.id,{...m,epic:e.name}])));
-  const am=modules(before), bm=modules(after);
-  for(const id of new Set([...am.keys(),...bm.keys()])) {
-    const old=am.get(id), current=bm.get(id), m=current||old;
-    if(!m.periods.length&&(!old||!current)) result.push({kind:!old?'Добавлен модуль':'Удален модуль',epic:m.epic,module:m.name,team:'',old:null,current:null,comment:'Модуль без периодов команд'});
+  if (edge === 'end') {
+    return {
+      start: period.start,
+      end: iso(Math.max(day(period.end) + days, day(period.start))),
+    };
   }
-  for (const id of new Set([...a.keys(),...b.keys()])) {
-    const old = a.get(id), current = b.get(id), row = current || old;
-    let kind = !old ? 'Добавлено' : !current ? 'Удалено' : !old.start&&current.start ? 'Назначены даты' : old.start&&!current.start ? 'Сняты даты' : old.start!==current.start||old.end!==current.end ? 'Перенос' : old.epic!==current.epic||old.module!==current.module||old.team!==current.team ? 'Переименование' : old.progress!==current.progress ? 'Готовность' : old.mode!==current.mode ? 'Точность срока' : old.comment!==current.comment ? 'Комментарий' : '';
-    if (kind) result.push({kind,epic:row.epic,module:row.module,team:row.team,old,current,comment:current?.comment || ''});
-  }
-  const ar = new Map(before.releases.map(r=>[r.id,r])), br = new Map(after.releases.map(r=>[r.id,r]));
-  for (const id of new Set([...ar.keys(),...br.keys()])) {
-    const old=ar.get(id), current=br.get(id);
-    if (!old||!current||old.date!==current.date||old.name!==current.name) result.push({kind:!old?'Добавлен релиз':!current?'Удален релиз':'Изменен релиз',epic:'Релиз',module:(current||old).name,team:'',old:old?{start:old.date,end:old.date}:null,current:current?{start:current.date,end:current.date}:null,comment:''});
-  }
-  if (before.releaseId!==after.releaseId) result.push({kind:'Привязка релиза',epic:'Проект',module:after.name,team:'',old:null,current:null,comment:`${before.releases.find(r=>r.id===before.releaseId)?.name||'Без релиза'} → ${after.releases.find(r=>r.id===after.releaseId)?.name||'Без релиза'}`});
-  return result;
+  return { start: addDays(period.start, days), end: addDays(period.end, days) };
 }
-export function snapshot(project,name) { return {id:uid(),name,savedAt:new Date().toISOString(),today:today(),project:clone(project)}; }
+
+export function snapshot(map, name, savedAt = new Date().toISOString()) {
+  return { id: uuid(), name, savedAt, map: structuredClone(map) };
+}
+
+export function bounds(map, reference, print = false) {
+  const periods = modulesOf(map).flatMap((module) => module.periods);
+  const selected = print
+    ? periods.filter((period) => period.start && period.end)
+    : periods;
+  const dates = selected
+    .flatMap((period) => [period.start, period.end])
+    .filter(Boolean);
+  if (!print || !dates.length)
+    dates.push(...map.events.map((event) => event.date));
+  if (!print)
+    dates.push(
+      reference.slice(0, 4) + '-01-01',
+      reference.slice(0, 4) + '-12-31',
+    );
+  if (!dates.length) {
+    const first = reference.slice(0, 7) + '-01';
+    const cursor = new Date(first + 'T00:00:00Z');
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1, 0);
+    dates.push(first, cursor.toISOString().slice(0, 10));
+  }
+  dates.sort();
+  const start = dates[0],
+    end = dates.at(-1);
+  return { start, end, days: day(end) - day(start) + 1 };
+}
+
+export function rowsOf(map, collapsed = new Set()) {
+  const rows = [];
+  const addModule = (module, nested) => {
+    rows.push({ kind: 'module', id: module.id, module, nested });
+    if (collapsed.has(module.id)) return;
+    for (const period of module.periods) {
+      rows.push({
+        kind: 'team',
+        id: period.id,
+        module,
+        period,
+        nested,
+        team: map.teams.find((team) => team.id === period.teamId),
+      });
+    }
+  };
+  for (const node of map.nodes) {
+    if (node.kind === 'epic') {
+      rows.push({ kind: 'epic', id: node.id, epic: node });
+      if (!collapsed.has(node.id))
+        node.modules.forEach((module) => addModule(module, true));
+    } else addModule(node, false);
+  }
+  return rows;
+}
