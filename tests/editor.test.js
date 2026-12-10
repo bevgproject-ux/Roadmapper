@@ -13,7 +13,7 @@ import {
 
 test('Копирование независимо, порядок строк соответствует структуре карты', () => {
   const { map } = createProject('Пилот');
-  const module = updateModule(map, null, 'Модуль', ['design', 'frontend'], []);
+  const module = updateModule(map, null, 'Модуль', ['design', 'development'], []);
   module.periods[0].comment = 'Пример';
   const copy = duplicateModule(map, module.id);
   assert.notEqual(copy.periods[0].id, module.periods[0].id);

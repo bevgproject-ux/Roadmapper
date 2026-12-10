@@ -12,7 +12,7 @@ import {
 
 test('Первый модуль получает все команды, следующий наследует состав и порядок', () => {
   const { map } = createProject('Пилот');
-  assert.equal(preferredTeams(map).length, 5);
+  assert.equal(preferredTeams(map).length, 4);
   const initial = preferredTeams(map);
   const module = updateModule(
     map,
@@ -37,11 +37,11 @@ test('Первый модуль получает все команды, след
   );
 });
 
-test('Шкала текущего года, расширение назад и вперед, PDF по полосам', () => {
+test('Шкала на год с текущей даты, расширение назад и вперед, PDF по полосам', () => {
   const { map } = createProject('Пилот');
   assert.deepEqual(bounds(map, '2026-02-13'), {
-    start: '2026-01-01',
-    end: '2026-12-31',
+    start: '2026-02-13',
+    end: '2027-02-12',
     days: 365,
   });
   assert.deepEqual(bounds(map, '2028-02-13', true), {

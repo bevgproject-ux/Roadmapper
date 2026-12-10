@@ -6,19 +6,25 @@ import {
   STATUSES,
   bounds,
   createProject,
+  createStage,
   day,
   duplicateModule,
   duration,
   editEpic,
+  findModule,
   findPeriod,
   formatDate,
   iso,
+  isPresetTeam,
   modulesOf,
   moveModule,
+  moveStage,
   moveTeam,
   needsAttention,
   periodChange,
-  preferredTeams,
+  removeEpic,
+  removeTeam,
+  restorePresetTeams,
   rowsOf,
   snapshot,
   today,
@@ -29,8 +35,9 @@ import {
   Dialog,
   DialogActions,
   Icon,
+  WorkspaceIcon,
   Menu,
-  ModuleForm,
+  ModuleEditor,
   ProjectTitle,
   StatusCell,
   VersionMenu,
@@ -45,6 +52,8 @@ const quarterDayWidth =
   parseFloat(
     timelineTokens.getPropertyValue('--ic-roadmap-map-quarter-day-width'),
   ) || 6;
+
+const ROADMAP_ROW_MIME = 'application/x-roadmap-row';
 
 const SCALES = { month: 'Месяц', quarter: 'Квартал', full: 'Вся карта' };
 const monthName = new Intl.DateTimeFormat('ru', {
@@ -68,6 +77,9 @@ const emptyWorkspace = { projects: [], activeId: '' };
 function loadWorkspace() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(saved?.projects)) {
+      for (const project of saved.projects) restorePresetTeams(project.map);
+    }
     return {
       workspace: Array.isArray(saved?.projects) ? saved : emptyWorkspace,
       error: '',
@@ -112,6 +124,8 @@ function TimelineHeader({
   date,
   scale,
   onDay,
+  eventDays,
+  onEditEvent,
   width,
   visibleStart = 0,
   visibleCount = range.days,
@@ -189,7 +203,8 @@ function TimelineHeader({
               <>
                 <small>{weekday.format(point)}</small>
                 <b className={value === date ? 'current-day' : undefined}>
-                  {point.getUTCDate()}
+                  <span className="day-number">{point.getUTCDate()}</span>
+                  {onDay && <span className="day-add-icon" aria-hidden="true"><Icon name="plus" /></span>}
                 </b>
               </>
             );
@@ -199,7 +214,8 @@ function TimelineHeader({
                 className={className}
                 key={value}
                 style={style}
-                aria-label={`Добавить событие ${formatDate(value)}`}
+                aria-label={`Добавить событие ${formatDate(value)}${eventDays.has(value) ? '. На эту дату есть события' : ''}`}
+                title="Добавить событие"
                 aria-current={value === date ? 'date' : undefined}
                 onClick={() => onDay(value)}
               >
@@ -218,25 +234,108 @@ function TimelineHeader({
           })}
         </div>
       )}
+      {[...eventDays].map(([value, { offset }]) => (
+        <span key={value} className="day-event-marker" style={{ left: `${offset}%` }} aria-hidden="true" />
+      ))}
+      <EventFlags eventDays={eventDays} width={width} onEdit={onEditEvent} />
     </div>
   );
 }
 
 function MapIcon({name}) {
-  return <img className="map-icon" src={`/design/icons/${name}.svg`} alt="" />;
+  return <img className="map-icon" src={`/design/icons/${name}.svg`} alt="" draggable={false} />;
 }
 
-function DateFields({ period, editable, onChange }) {
+const dayCountLabel = new Intl.NumberFormat('ru', { style: 'unit', unit: 'day', unitDisplay: 'long' });
+
+const treeTeamIcons = new Set(['design', 'development', 'analytics']);
+
+function TeamIndicator({ team }) {
+  return treeTeamIcons.has(team.id) ? (
+    <img className="tree-team-indicator" src={`/design/icons/tree-${team.id}.svg`} alt="" width="32" height="16" />
+  ) : (
+    <span className="tree-team-indicator"><span className="team-dot" style={teamColor(team)} /></span>
+  );
+}
+
+function TeamOwner({ team, owner, editable, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const closed = useRef(false);
+  const trigger = useRef(null);
+  const ownerLabel = owner ? `Ответственный: ${owner}` : 'Указать ответственного';
+
+  function finish(field, cancel, restoreFocus = false) {
+    if (closed.current) return;
+    const value = field.value.trim();
+    if (!cancel && value !== owner && !onSave({ owner: value })) return;
+    closed.current = true;
+    setEditing(false);
+    if (restoreFocus) requestAnimationFrame(() => trigger.current?.focus());
+  }
+
+  return (
+    <div className="team-text">
+      {editable ? (
+        <button
+          ref={trigger}
+          type="button"
+          className="owner-button"
+          aria-label={`${team.name}. ${ownerLabel}`}
+          onClick={() => {
+            closed.current = false;
+            setEditing(true);
+          }}
+        >
+          <span className="team-name">
+            <TeamIndicator team={team} />
+            <b>{team.name}</b>
+          </span>
+          {!editing && owner && <small title={owner}>{owner}</small>}
+        </button>
+      ) : (
+        <>
+          <span className="team-name">
+            <TeamIndicator team={team} />
+            <b>{team.name}</b>
+          </span>
+          {owner && <small>{owner}</small>}
+        </>
+      )}
+      {editing && (
+        <input
+          className="team-owner-input"
+          aria-label={`Имя ответственного: ${team.name}`}
+          placeholder="Введите имя"
+          defaultValue={owner}
+          maxLength={100}
+          autoFocus
+          onBlur={(event) => finish(event.currentTarget, false)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Enter' || event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              finish(event.currentTarget, event.key === 'Escape', true);
+            }
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function DateFields({ period, editable, onChange, print }) {
   const label = [formatDate(period.start), formatDate(period.end)]
     .filter(Boolean)
-    .join(' – ');
+    .join(' — ');
   const pressedOpen = useRef(false);
-  if (!editable) return <span className="dates-print">{label || '—'}</span>;
+  const days = duration(period);
+  if (print) return <span className="dates-print">{label || '—'}</span>;
   return (
     <div className="date-fields">
-      <button
+      {editable ? <button
         type="button"
-        className="range-trigger"
+        className={`range-trigger${label ? '' : ' range-placeholder'}`}
         aria-label="Выбрать диапазон дат"
         aria-haspopup="dialog"
         aria-expanded="false"
@@ -258,7 +357,8 @@ function DateFields({ period, editable, onChange }) {
         }}
       >
         {label || 'Выберите диапазон'}
-      </button>
+      </button> : <span>{label || '—'}</span>}
+      {days > 0 && <small className="duration">{dayCountLabel.format(days)}</small>}
     </div>
   );
 }
@@ -366,57 +466,57 @@ function PeriodBar({ row, range, editable, onChange, scrollRef }) {
   );
 }
 
-function EventTrack({ events, range, onEdit }) {
-  if (!events.length) return null;
-  const lanes = [];
-  const visible = events
-    .filter((event) => event.date >= range.start && event.date <= range.end)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .map((event) => {
-      const position =
-        ((day(event.date) - day(range.start) + 0.5) / range.days) * 100;
-      const lane = lanes.findIndex((last) => position - last >= 20);
-      const index = lane < 0 ? lanes.length : lane;
-      lanes[index] = position;
-      return { ...event, position, index };
-    });
-  if (!visible.length) return null;
+function EventFlags({ eventDays, width, onEdit }) {
+  const groups = [];
+  const labelWidth = 128;
+  for (const { offset, events } of eventDays.values()) {
+    const left = Math.min(offset * width / 100, Math.max(0, width - labelWidth));
+    const previous = groups.at(-1);
+    if (previous && left - previous.left < labelWidth + 4) {
+      previous.events.push(...events);
+    } else {
+      groups.push({ left, events: [...events] });
+    }
+  }
+
   return (
-    <div className="map-row event-row">
-      <div className="labels-rail event-heading">События</div>
-      <div className="event-track" style={{ height: 12 + lanes.length * 28 }}>
-        {visible.map((event) => {
-          const style = {
-            left: `${event.position}%`,
-            top: 6 + event.index * 28,
-          };
-          const className = `event-tag ${event.position > 78 ? 'align-end' : ''}`;
-          const label = (
-            <>
-              <Icon name="calendar" />
-              <span>{event.name}</span>
-            </>
-          );
-          return onEdit ? (
-            <button
-              type="button"
-              key={event.id}
-              className={className}
-              style={style}
-              title={`${event.name} · ${formatDate(event.date)}`}
-              onClick={() => onEdit(event)}
-            >
-              {label}
-            </button>
-          ) : (
-            <span key={event.id} className={className} style={style}>
-              {label}
-            </span>
-          );
-        })}
-      </div>
+    <div className="event-flags" onClick={(event) => event.stopPropagation()}>
+      {groups.map(({ left, events }) => {
+        const first = events[0];
+        const description = events.map((event) => `${event.name} · ${formatDate(event.date)}`).join('\n');
+        const label = (
+          <>
+            <Icon name="calendar" />
+            <span className="event-tag-name">{first.name}</span>
+            {events.length > 1 && <span className="event-tag-count">+${events.length - 1}</span>}
+          </>
+        );
+        return (
+          <div className="event-flag" key={first.id} style={{ left }}>
+            {events.length > 1 && onEdit ? (
+              <Menu floating className="event-tag-menu" label={label} title={description}>
+                {events.map((event) => (
+                  <button type="button" key={event.id} onClick={() => onEdit(event)}>
+                    {event.name} · {formatDate(event.date)}
+                  </button>
+                ))}
+              </Menu>
+            ) : onEdit ? (
+              <button type="button" className="event-tag" title={description} onClick={() => onEdit(first)}>
+                {label}
+              </button>
+            ) : (
+              <span className="event-tag" title={description}>{label}</span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
+}
+
+function TodayLine({ offset }) {
+  return offset !== null && <span className="today-line" style={{ left: `${offset * 100}%` }} aria-hidden="true" />;
 }
 
 function Chart({
@@ -427,12 +527,80 @@ function Chart({
   onEdit,
   commit,
   goToday,
+  teamId,
+  onShowAllTeams,
+  onEditorChange,
   print = false,
 }) {
   const range = bounds(map, date, print);
+  const emptyChart = !print && map.nodes.length === 0;
   const [collapsed, setCollapsed] = useState(new Set());
   const [drop, setDrop] = useState(null);
+  const [moduleDialog, setModuleDialog] = useState(null);
+  const editorId = moduleDialog?.moduleId ?? null;
+  const editedModule = editorId ? findModule(map, editorId) : null;
+  const triggerRef = useRef(null);
+
+  function openModuleDialog(event, { moduleId, stageId } = {}) {
+    const trigger = event.currentTarget;
+    triggerRef.current = trigger.closest('.menu')?.querySelector('summary') || trigger;
+    const { left, top } = scrollRef.current.getBoundingClientRect();
+    const width = railRef.current.getBoundingClientRect().width ||
+      parseFloat(timelineTokens.getPropertyValue('--ic-roadmap-map-label-width'));
+    setModuleDialog({
+      moduleId,
+      stageId,
+      anchor: { '--module-dialog-left': `${left}px`, '--module-dialog-top': `${top}px`, '--module-dialog-width': `${width}px` },
+    });
+    onEditorChange(true);
+  }
+
+  function closeEditor() {
+    setModuleDialog(null);
+    onEditorChange(false);
+    const trigger = triggerRef.current;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const target = trigger?.isConnected ? trigger : scrollRef.current?.querySelector('.bottom-row button');
+      target?.focus();
+    });
+  }
+
+  function saveModule(id, name, teams, selected, stageId) {
+    const saved = commit((draft) => {
+      const existing = new Map(draft.teams.map((team) => [team.id, team]));
+      let nextColor = Math.max(-1, ...draft.teams.map((team) => team.color)) + 1;
+      const activeIds = new Set();
+      for (const team of teams) {
+        const original = existing.get(team.id);
+        if (team.removed) {
+          if (original) removeTeam(draft, team.id);
+          continue;
+        }
+        activeIds.add(team.id);
+        if (original) {
+          if (!isPresetTeam(team.id)) original.name = team.name.trim();
+        } else {
+          draft.teams.push({ id: team.id, name: team.name.trim(), color: nextColor++ });
+        }
+      }
+      const updated = updateModule(draft, id, name, selected.filter((teamId) => activeIds.has(teamId)), []);
+      if (!updated || (stageId && !editEpic(draft, updated.id, stageId))) return false;
+      const owners = new Map(teams.map((team) => [team.id, team.owner?.trim() || '']));
+      for (const period of updated.periods) period.owner = owners.get(period.teamId) || '';
+    }, id ? 'Настройки модуля сохранены' : 'Модуль создан');
+    if (!saved) return;
+    closeEditor();
+    if (!id) {
+      onShowAllTeams();
+      if (stageId && collapsed.has(stageId)) collapse(stageId);
+    }
+  }
+
   const drag = useRef(null);
+  const dragPreview = useRef(null);
+  const [draggedModule, setDraggedModule] = useState('');
+  useLayoutEffect(() => () => dragPreview.current?.remove(), []);
   const scrollRef = useRef(null);
   const railRef = useRef(null);
   const [viewport, setViewport] = useState(0);
@@ -448,6 +616,15 @@ function Chart({
           range.days * (actualScale === 'month' ? dayWidth : quarterDayWidth),
         );
   const rows = rowsOf(map, print ? new Set() : collapsed);
+  const matchesTeam = (period) => teamId === period.teamId;
+  const matchesModule = (module) => module.id === editorId || module.periods.some(matchesTeam);
+  const visibleRows = teamId ? rows.filter((row) => {
+    if (row.kind === 'team') return matchesTeam(row.period);
+    if (row.kind === 'module') return matchesModule(row.module);
+    return row.epic.modules.some(matchesModule);
+  }) : rows;
+  const draggedRows = draggedModule ? visibleRows.filter((row) => row.module?.id === draggedModule) : [];
+  const lastDraggedRow = draggedRows.at(-1)?.id;
   const clipped = !print && actualScale === 'month' && range.days > 730;
   const leftDay = clipped
     ? Math.min(
@@ -462,6 +639,17 @@ function Chart({
     date >= range.start && date <= range.end
       ? (day(date) - day(range.start) + 0.5) / range.days
       : null;
+
+  const eventDays = new Map();
+  const firstDay = day(range.start);
+  const orderedEvents = (map.events || []).filter(({ date }) => date >= range.start && date <= range.end)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  for (const event of orderedEvents) {
+    if (!eventDays.has(event.date)) {
+      eventDays.set(event.date, { offset: (day(event.date) - firstDay + 0.5) * 100 / range.days, events: [] });
+    }
+    eventDays.get(event.date).events.push(event);
+  }
 
   useLayoutEffect(() => {
     if (print) return;
@@ -482,29 +670,103 @@ function Chart({
     // Dates can expand the scale while preserving the editing position.
   }, [goToday, actualScale, available, print]);
 
-  function handleDrop(event, row, position) {
+  function finishDrag() {
+    dragPreview.current?.remove();
+    dragPreview.current = null;
+    drag.current = null;
+    setDraggedModule('');
+    setDrop(null);
+  }
+
+  function moduleRows(id) {
+    return [...scrollRef.current.querySelectorAll(`[data-module-row="${CSS.escape(id)}"]`)];
+  }
+
+  function previewModule(event, id) {
+    const header = moduleRows(id)[0];
+    const rail = header?.firstElementChild;
+    if (!rail) return;
+    const rect = rail.getBoundingClientRect();
+    const card = document.createElement('div');
+    card.className = 'visual-map module-drag-preview';
+    card.setAttribute('aria-hidden', 'true');
+    card.inert = true;
+    card.style.width = `${rect.width}px`;
+    const copy = document.createElement('div');
+    copy.className = 'map-row chart-row row-module';
+    copy.append(rail.cloneNode(true));
+    card.append(copy);
+    for (const element of card.querySelectorAll('[id]')) element.removeAttribute('id');
+    document.body.append(card);
+    dragPreview.current = card;
+    event.dataTransfer.setDragImage(card,
+      Math.max(0, Math.min(rect.width - 1, event.clientX - rect.left)),
+      Math.max(0, event.clientY - rect.top));
+    setDraggedModule(id);
+  }
+
+  function handleDrop(event, row, position, indicator = row.id) {
     const source = drag.current;
     const valid =
+      editorId === null &&
+      event.dataTransfer.types.includes(ROADMAP_ROW_MIME) &&
       source &&
       source.id !== row.id &&
       (source.kind === 'team'
         ? row.kind === 'team' && source.moduleId === row.module.id
-        : row.kind !== 'team');
-    if (!valid) return;
+        : source.kind === 'epic' ? row.kind === 'epic' || (row.kind === 'module' && !row.nested) : row.kind !== 'team');
+    if (!valid) {
+      if (event.type === 'dragover' && drop) setDrop(null);
+      return;
+    }
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
     if (event.type === 'dragover') {
-      if (drop?.id !== row.id || drop.position !== position)
-        setDrop({ id: row.id, position });
+      if (drop?.id !== indicator || drop.position !== position)
+        setDrop({ id: indicator, position });
       return;
     }
     if (source.kind === 'team') {
       commit((map) =>
         moveTeam(map, row.module.id, source.id, row.id, position === 'after'),
       );
-    } else commit((map) => moveModule(map, source.id, row.id, position));
-    drag.current = null;
-    setDrop(null);
+    } else if (source.kind === 'epic') {
+      commit((map) => moveStage(map, source.id, row.id, position === 'after'), 'Этап перемещен');
+    } else {
+      const message = position === 'inside' ? `Модуль перенесен в этап «${row.epic.name}»` : 'Модуль перемещен';
+      const moved = commit((map) => moveModule(map, source.id, row.id, position), message);
+      if (moved && position === 'inside' && collapsed.has(row.id)) collapse(row.id);
+    }
+    finishDrag();
+  }
+
+  function dropOnRow(event, row) {
+    if (drag.current?.kind === 'module') {
+      if (row.module) {
+        const group = moduleRows(row.module.id);
+        const first = group[0];
+        const last = group.at(-1);
+        const top = first.getBoundingClientRect().top;
+        const bottom = last.getBoundingClientRect().bottom;
+        const after = event.clientY >= (top + bottom) / 2;
+        const target = { ...row, kind: 'module', id: row.module.id };
+        handleDrop(event, target, after ? 'after' : 'before', after ? last.dataset.row : target.id);
+        return;
+      }
+      if (row.kind === 'epic') {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const edge = Math.min(10, rect.height / 4);
+        const position = event.clientY < rect.top + edge ? 'before' :
+          event.clientY > rect.bottom - edge ? 'after' : 'inside';
+        const lastModule = collapsed.has(row.id) ? null :
+          row.epic.modules.findLast((module) => visibleRows.some((item) => item.id === module.id));
+        const last = lastModule && moduleRows(lastModule.id).at(-1);
+        handleDrop(event, row, position, position === 'after' && last ? last.dataset.row : row.id);
+        return;
+      }
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    handleDrop(event, row, event.clientY >= rect.top + rect.height / 2 ? 'after' : 'before');
   }
   const collapse = (id) =>
     setCollapsed((previous) => {
@@ -523,20 +785,23 @@ function Chart({
         aria-label="Переместить строку"
         title="Перетащить строку"
         onDragStart={(event) => {
+          if (editorId !== null) {
+            event.preventDefault();
+            return;
+          }
           drag.current = {
             id: row.id,
             kind: row.kind,
             moduleId: row.module?.id,
           };
-          event.dataTransfer.setData('text/plain', row.id);
+          event.dataTransfer.clearData();
+          event.dataTransfer.setData(ROADMAP_ROW_MIME, row.id);
           event.dataTransfer.effectAllowed = 'move';
+          if (row.kind === 'module') previewModule(event, row.id);
         }}
-        onDragEnd={() => {
-          drag.current = null;
-          setDrop(null);
-        }}
+        onDragEnd={finishDrag}
         onKeyDown={(event) => {
-          if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+          if (editorId !== null || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
           event.preventDefault();
           const candidates = rows.filter(
             (item) =>
@@ -554,21 +819,26 @@ function Chart({
             commit((map) =>
               moveTeam(map, row.module.id, row.id, target.id, after),
             );
+          else if (row.kind === 'epic')
+            commit((map) => moveStage(map, row.id, target.id, after), 'Этап перемещен');
           else
             commit((map) =>
               moveModule(map, row.id, target.id, after ? 'after' : 'before'),
             );
         }}
       >
-        <Icon name="grip" />
+        <MapIcon name={row.kind === 'epic' ? 'tree-stage-grip' : 'tree-module-grip'} />
       </button>
     );
   }
 
-  return (
+  const chart = (
     <div
-      className={`chart-scroll ${print ? 'chart-print' : 'visual-map'}`}
+      className={`chart-scroll ${print ? 'chart-print' : 'visual-map'}${editable ? ' is-editable' : ''}${emptyChart ? ' is-empty' : ''}`}
       ref={scrollRef}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setDrop(null);
+      }}
       onScroll={
         clipped
           ? (event) => setScrollLeft(event.currentTarget.scrollLeft)
@@ -579,29 +849,21 @@ function Chart({
         className={`map-grid scale-${actualScale}`}
         style={{
           '--track': `${track}px`,
-          '--timeline-viewport': `${available}px`,
           '--day-size': `${track / range.days}px`,
           '--week-offset': `${(((utcDate(range.start).getUTCDay() + 6) % 7) * track) / range.days}px`,
         }}
       >
+        {(eventDays.size > 0 || emptyChart) && (
+          <div className="map-event-guides" aria-hidden="true">
+            {[...eventDays].map(([value, { offset }]) => (
+              <span key={value} className="event-date-line" style={{ left: `${offset}%` }} />
+            ))}
+            {emptyChart && <TodayLine offset={dateOffset} />}
+          </div>
+        )}
         <div className="map-row chart-head">
           <div className="labels-rail columns" ref={railRef}>
-            <div className="first-heading">
-              Модуль / команда
-              {editable && (
-                <button
-                  className="icon-button add-module"
-                  onClick={() => onEdit({ type: 'module' })}
-                  aria-label="Добавить модуль"
-                  title="Добавить модуль"
-                >
-                  <MapIcon name="roadmap-plus" />
-                </button>
-              )}
-            </div>
-            <div>Срок</div>
-            <div>Дни</div>
-            <div>Статус</div>
+            {print && <><div>Модуль / команда</div><div>Срок</div><div>Дни</div><div>Статус</div></>}
           </div>
           <TimelineHeader
             range={range}
@@ -610,6 +872,8 @@ function Chart({
             width={track}
             visibleStart={leftDay}
             visibleCount={dayCount}
+            eventDays={eventDays}
+            onEditEvent={editable ? (event) => onEdit({ type: 'event', event }) : undefined}
             onDay={
               editable
                 ? (value) => onEdit({ type: 'event', date: value })
@@ -617,169 +881,171 @@ function Chart({
             }
           />
         </div>
-        <EventTrack
-          events={map.events}
-          range={range}
-          onEdit={
-            editable ? (event) => onEdit({ type: 'event', event }) : undefined
-          }
-        />
-        {rows.map((row) => {
+        {visibleRows.map((row) => {
           const { id, kind, module, period, team, epic, nested } = row;
           const isTeam = kind === 'team';
+          const otherStages = kind === 'module' ? map.nodes.filter((node) =>
+            node.kind === 'epic' && !node.modules.some((item) => item.id === id),
+          ) : [];
           const editablePeriod = (changes) =>
             commit((map) =>
               Object.assign(findPeriod(map, module.id, id), changes),
             );
-          const dnd = (event) => {
-            const position =
-              kind === 'epic'
-                ? 'inside'
-                : event.clientY >=
-                    event.currentTarget.getBoundingClientRect().top +
-                      event.currentTarget.offsetHeight / 2
-                  ? 'after'
-                  : 'before';
-            handleDrop(event, row, position);
-          };
+          const isDragging = Boolean(draggedModule) && draggedModule === module?.id;
+          const groupEnd = isDragging && lastDraggedRow === id;
+          const dnd = (event) => dropOnRow(event, row);
           return (
-            <div
-              key={id}
-              className={`map-row chart-row row-${kind} ${nested ? 'nested' : ''} ${drop?.id === id ? 'drop-' + drop.position : ''}`}
-              data-row={id}
-              onDragOver={editable ? dnd : undefined}
-              onDrop={editable ? dnd : undefined}
-            >
-              <div className="labels-rail columns">
-                {isTeam ? (
-                  <>
-                    <div className="team-cell">
-                      {editable && grip(row)}
-                      <span className="team-dot" style={teamColor(team)} />
-                      <div className="team-text">
-                        <b>{team.name}</b>
-                        {period.owner && <small>{period.owner}</small>}
+            <React.Fragment key={id}>
+              <div
+                className={`map-row chart-row row-${kind} ${nested ? 'nested' : ''} ${drop?.id === id ? 'drop-' + drop.position : ''} ${isDragging ? 'module-drag-source' : ''} ${groupEnd ? 'module-drag-end' : ''}`}
+                data-row={id}
+                data-module-row={module?.id}
+                onDragOver={editable ? dnd : undefined}
+                onDrop={editable ? dnd : undefined}
+              >
+                <div className="labels-rail columns">
+                  {isTeam ? (
+                    <>
+                      <div className="team-cell">
+                        {editable && grip(row)}
+                        <TeamOwner team={team} owner={period.owner} editable={editable} onSave={editablePeriod} />
                       </div>
-                      {editable && (
-                        <button
-                          className="icon-button owner-button"
-                          aria-label={`Ответственный: ${team.name}`}
-                          title="Ответственный"
-                          onClick={() =>
-                            onEdit({
-                              type: 'owner',
-                              moduleId: module.id,
-                              period,
-                            })
-                          }
-                        >
-                          <Icon name="edit" />
-                        </button>
-                      )}
-                    </div>
-                    <DateFields
-                      period={period}
-                      editable={editable}
-                      onChange={editablePeriod}
-                    />
-                    <div className="duration">{duration(period) || '—'}</div>
-                    {print ? (
-                      <span>{STATUSES[period.status]}</span>
-                    ) : (
-                      <StatusCell
+
+                      <DateFields
                         period={period}
                         editable={editable}
-                        warning={needsAttention(period, date)}
-                        onSave={(status) =>
-                          status
-                            ? editablePeriod({ status })
-                            : onEdit({
-                                type: 'comment',
-                                moduleId: module.id,
-                                period,
-                              })
-                        }
+                        onChange={editablePeriod}
+                        print={print}
                       />
-                    )}
-                  </>
-                ) : (
-                  <div className="section-cell">
-                    {editable && kind === 'module' && grip(row)}
-                    {!print ? (
-                      <button
-                        className="section-title"
-                        aria-expanded={!collapsed.has(id)}
-                        onClick={() => collapse(id)}
-                      >
-                        {kind === 'epic' ? <MapIcon name="roadmap-lightning-inverse"/> :
-                          <MapIcon name={collapsed.has(id) ? 'roadmap-caret-right' : 'roadmap-caret-down'}/>}
-                        <span>{module?.name || epic.name}</span>
-                      </button>
-                    ) : (
-                      <b>{module?.name || epic.name}</b>
-                    )}
-                    {!print && kind === 'module' && module.periods.length > 0 && <span className="module-count"
-                      aria-label={`Готово ${module.periods.filter(period=>period.status === 'done').length} из ${module.periods.length}`}>
-                      {module.periods.every(period=>period.status === 'done') ? <MapIcon name="checks"/> :
-                        `${module.periods.filter(period=>period.status === 'done').length}/${module.periods.length}`}
-                    </span>}
-                    {editable && kind === 'module' && (
-                      <Menu floating
-                        label={<MapIcon name="roadmap-more"/>}
-                        title={`Действия: ${module.name}`}
-                      >
-                        <button
-                          onClick={() => onEdit({ type: 'module', module })}
-                        >
-                          Настроить модуль
-                        </button>
-                        <button
-                          onClick={() =>
-                            commit((map) => duplicateModule(map, id))
+                      {print && <div className="duration">{duration(period) || '—'}</div>}
+                      {print ? (
+                        <span>{STATUSES[period.status]}</span>
+                      ) : (
+                        <StatusCell
+                          period={period}
+                          editable={editable}
+                          onEditOwner={() => scrollRef.current?.querySelector(`[data-row="${id}"] .owner-button`)?.click()}
+                          warning={needsAttention(period, date)}
+                          onSave={(status) =>
+                            status
+                              ? editablePeriod({ status })
+                              : onEdit({
+                                  type: 'comment',
+                                  moduleId: module.id,
+                                  period,
+                                })
                           }
-                        >
-                          Дублировать
+                        />
+                      )}
+                    </>
+                  ) : (
+                    <div className="section-cell">
+                      {editable && grip(row)}
+                      {drop?.id === id && drop.position === 'inside' && (
+                        <span className="stage-drop-hint">Внутрь этапа</span>
+                      )}
+                      {print ? (
+                        <b>{module?.name || epic.name}</b>
+                      ) : kind === 'epic' ? (
+                        <button className="section-title" aria-expanded={!collapsed.has(id)}
+                          disabled={epic.modules.some((item) => item.id === editorId)} onClick={() => collapse(id)}>
+                          <span>{epic.name}</span>
                         </button>
-                        <button
-                          onClick={() => onEdit({ type: 'epic', module })}
+                      ) : (
+                        <div className="module-title">
+                          <button className="section-title" aria-label="Строки команд" aria-expanded={!collapsed.has(id)} onClick={() => collapse(id)}>
+                            <MapIcon name={collapsed.has(id) ? 'tree-module-right' : 'tree-module-down'} />
+                          </button>
+                          <button className="module-name-button" aria-expanded={!collapsed.has(id)} onClick={() => collapse(id)}>
+                            {module.name}
+                          </button>
+                          {editable && (
+                            <button className="icon-button module-rename" aria-label={`Переименовать модуль «${module.name}»`}
+                              onClick={() => onEdit({ type: 'renameModule', module })}>
+                              <MapIcon name="edit" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {editable && kind === 'epic' && (
+                        <>
+                          <button className="icon-button stage-add" type="button" disabled={editorId !== null}
+                            aria-label={`Добавить модуль в этап ${epic.name}`}
+                            onClick={(event) => openModuleDialog(event, { stageId: id })}>
+                            <MapIcon name="tree-stage-add" />
+                          </button>
+                          <Menu floating label={<MapIcon name="tree-stage-more" />} title={`Действия: ${epic.name}`}>
+                            <button disabled={editorId !== null} onClick={() => onEdit({ type: 'renameEpic', epic })}>
+                              Переименовать этап
+                            </button>
+                            <button disabled={editorId !== null} onClick={() => {
+                              if (epic.modules.length) onEdit({ type: 'deleteEpic', epic });
+                              else commit((draft) => removeEpic(draft, id, true));
+                            }}>Удалить этап</button>
+                          </Menu>
+                        </>
+                      )}
+                      {!print && kind === 'module' && module.periods.length > 0 && <span className="module-count"
+                        aria-label={`Готово ${module.periods.filter(period=>period.status === 'done').length} из ${module.periods.length}`}>
+                        {module.periods.every(period=>period.status === 'done') ? <MapIcon name="checks"/> :
+                          `${module.periods.filter(period=>period.status === 'done').length} / ${module.periods.length}`}
+                      </span>}
+                      {editable && kind === 'module' && (
+                        <Menu floating
+                          label={<MapIcon name="tree-more" />}
+                          title={`Действия: ${module.name}`}
                         >
-                          Переместить в эпик
-                        </button>
-                        {nested && (
+                          <button disabled={editorId !== null} onClick={(event) => openModuleDialog(event, { moduleId: id })}>
+                            Редактировать модуль
+                          </button>
                           <button
+                            disabled={editorId !== null}
                             onClick={() =>
-                              commit((map) => editEpic(map, id, '', ''))
+                              commit((map) => duplicateModule(map, id), 'Модуль продублирован')
                             }
                           >
-                            Вынести из эпика
+                            Дублировать
                           </button>
-                        )}
-                      </Menu>
-                    )}
-                  </div>
-                )}
+                          <button disabled={editorId !== null} onClick={() => onEdit({ type: 'createEpic', module })}>
+                            Создать этап
+                          </button>
+                          {otherStages.length > 0 && (
+                            <button disabled={editorId !== null} onClick={() => onEdit({ type: 'epic', module, stages: otherStages })}>
+                              Переместить в этап
+                            </button>
+                          )}
+                          {nested && (
+                            <button
+                              disabled={editorId !== null}
+                              onClick={() =>
+                                commit((map) => editEpic(map, id, '', ''), 'Модуль перенесен в карту')
+                              }
+                            >
+                              Вынести из этапа
+                            </button>
+                          )}
+                        </Menu>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div className="row-track">
+                  <TodayLine offset={dateOffset} />
+                  {isTeam && (
+                    <PeriodBar
+                      row={row}
+                      range={range}
+                      editable={editable}
+                      onChange={editablePeriod}
+                      scrollRef={scrollRef}
+                    />
+                  )}
+                </div>
               </div>
-              <div className="row-track">
-                {dateOffset !== null && (
-                  <span
-                    className="today-line"
-                    style={{ left: `${dateOffset * 100}%` }}
-                  />
-                )}
-                {isTeam && (
-                  <PeriodBar
-                    row={row}
-                    range={range}
-                    editable={editable}
-                    onChange={editablePeriod}
-                    scrollRef={scrollRef}
-                  />
-                )}
-              </div>
-            </div>
+            </React.Fragment>
           );
         })}
-        {editable && (
+        {editable && !emptyChart && (
           <div
             className={`map-row bottom-row ${drop?.id === 'root' ? 'drop-before' : ''}`}
             onDragOver={(event) =>
@@ -790,18 +1056,55 @@ function Chart({
             }
           >
             <div className="labels-rail">
-              <button
-                className="link-button"
-                onClick={() => onEdit({ type: 'module' })}
-              >
-                <Icon name="plus" />
-                Добавить модуль
+              <button className="link-button add-module" disabled={editorId !== null} onClick={(event) => openModuleDialog(event)}>
+                <MapIcon name="tree-add" />
+                Новый модуль
               </button>
             </div>
-            <div className="row-track" />
+            <div className="row-track"><TodayLine offset={dateOffset} /></div>
           </div>
         )}
       </div>
+      {moduleDialog && (
+        <Dialog title={editedModule ? 'Редактировать модуль' : 'Новый модуль'} className="module-create-dialog" style={moduleDialog.anchor} onClose={closeEditor}>
+          <ModuleEditor
+            module={editedModule}
+            teams={map.teams}
+            initial={editedModule ? editedModule.periods.map((period) => period.teamId) : map.teams.filter((team) => isPresetTeam(team.id)).map((team) => team.id)}
+            onSave={(name, teams, selected) => saveModule(editorId, name, teams, selected, moduleDialog.stageId)}
+            onCancel={closeEditor}
+          />
+        </Dialog>
+      )}
+    </div>
+  );
+
+  if (print) return chart;
+  return (
+    <div className="chart-frame">
+      {chart}
+      {emptyChart && editable && (
+        <section className="map-empty-state" aria-labelledby="map-empty-title">
+          <div className="map-empty-content">
+            <div className="map-empty-illustration" aria-hidden="true">
+              {map.teams.filter((team) => isPresetTeam(team.id)).map((team) => (
+                <span key={team.id} data-team={team.id}>{team.name}</span>
+              ))}
+            </div>
+            <h2 id="map-empty-title">С чего начнем?</h2>
+            <p>Добавь первый модуль или крупный этап. Команды можно выбрать позже</p>
+            <div className="map-empty-actions">
+              <button className="workspace-pill workspace-primary empty-map-action" type="button" onClick={(event) => openModuleDialog(event)}>
+                <Icon name="plus" />
+                Добавить модуль
+              </button>
+              <button className="workspace-pill empty-stage-action" type="button" onClick={() => onEdit({ type: 'createEpic' })}>
+                Добавить этап
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -903,11 +1206,13 @@ function ExportForm({ map, version, onClose }) {
 }
 
 const DIALOG_TITLES = {
-  project: 'Создать проект',
-  module: 'Модуль',
-  owner: 'Ответственный',
+  deleteProject: 'Удалить проект?',
+  deleteEpic: 'Удалить этап?',
   comment: 'Комментарий к статусу',
-  epic: 'Переместить в эпик',
+  createEpic: 'Создать этап',
+  renameEpic: 'Переименовать этап',
+  renameModule: 'Переименовать модуль',
+  epic: 'Переместить в этап',
   version: 'Сохранить версию',
   event: 'Событие',
   export: 'Экспорт PDF',
@@ -918,15 +1223,26 @@ function Application() {
   const [workspace, setWorkspace] = useState(initial.workspace);
   const [error, setError] = useState(initial.error);
   const [versionId, setVersion] = useState('');
+  const [newProjectId, setNewProjectId] = useState('');
   const [scale, setScale] = useState('month');
+  const [teamFilter, setTeamFilter] = useState('');
   const [goToday, setToday] = useState(0);
   const [dialog, setDialog] = useState(null);
+  const [undo, setUndo] = useState(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const project = workspace.projects.find(
     (item) => item.id === workspace.activeId,
   );
   const version = project?.versions.find((item) => item.id === versionId);
   const map = version?.map || project?.map;
   const editable = Boolean(project && !version);
+  const modules = map ? modulesOf(map) : [];
+  const activeTeamIds = new Set(modules.flatMap((module) => module.periods.map((period) => period.teamId)));
+  const activeTeams = map?.teams.filter((team) =>
+    modules.length ? activeTeamIds.has(team.id) : isPresetTeam(team.id),
+  ) || [];
+  const visibleTeam = activeTeams.some(({ id }) => id === teamFilter) ? teamFilter : '';
+  const availableUndo = editable && undo?.after === project.map ? undo : null;
   const close = () => setDialog(null);
 
   function save(next) {
@@ -943,29 +1259,47 @@ function Application() {
     }
   }
 
-  function commit(change) {
+  function commit(change, undoLabel) {
     if (!editable) return false;
     const updated = structuredClone(project.map);
     if (change(updated) === false) return false;
-    return save({
+    const saved = save({
       ...workspace,
       projects: workspace.projects.map((item) =>
         item.id === project.id ? { ...item, map: updated } : item,
       ),
     });
+    if (saved) setUndo(undoLabel ? { before: project.map, after: updated, label: undoLabel } : null);
+    return saved;
   }
 
-  function select(id, created) {
-    const next = {
+  function undoModuleChange() {
+    if (!availableUndo) return;
+    const saved = save({
       ...workspace,
-      activeId: id,
-      projects: created ? [...workspace.projects, created] : workspace.projects,
-    };
-    if (!save(next)) return false;
+      projects: workspace.projects.map((item) =>
+        item.id === project.id ? { ...item, map: availableUndo.before } : item,
+      ),
+    });
+    if (saved) setUndo(null);
+  }
+
+  function select(id, projects = workspace.projects) {
+    if (!save({ ...workspace, activeId: id, projects })) return false;
     setVersion('');
+    setEditorOpen(false);
+    setNewProjectId('');
     setScale('month');
+    setTeamFilter('');
     setToday((value) => value + 1);
     return true;
+  }
+
+  function createRoadmap() {
+    const created = createProject('Новый проект');
+    created.map.untitled = true;
+    created.versions.push(snapshot(created.map, 'Версия 28.09.2026', '2026-09-28T00:00:00Z'));
+    if (select(created.id, [...workspace.projects, created])) setNewProjectId(created.id);
   }
 
   function submitDialog(event) {
@@ -974,13 +1308,14 @@ function Application() {
     for (const key of Object.keys(values)) values[key] = values[key].trim();
     let saved = false;
     switch (dialog.type) {
-      case 'project': {
-        if (!values.name) return;
-        const created = createProject(values.name);
-        saved = select(created.id, created);
+      case 'deleteEpic':
+        saved = commit((draft) => removeEpic(draft, dialog.epic.id, event.nativeEvent.submitter?.value !== 'delete'));
+        break;
+      case 'deleteProject': {
+        const projects = workspace.projects.filter((item) => item.id !== dialog.projectId);
+        saved = select(projects[0]?.id || '', projects);
         break;
       }
-      case 'owner':
       case 'comment':
         saved = commit((map) => {
           findPeriod(map, dialog.moduleId, dialog.period.id)[dialog.type] =
@@ -1002,16 +1337,45 @@ function Application() {
           else map.events.push(event);
         });
         break;
-      case 'epic':
-        if (values.epic === 'new' && !values.name) {
+      case 'renameModule':
+        if (!values.name) return;
+        if (values.name === dialog.module.name) {
+          close();
+          return;
+        }
+        saved = commit((draft) => {
+          const module = findModule(draft, dialog.module.id);
+          if (!module) return false;
+          module.name = values.name;
+        }, 'Модуль переименован');
+        break;
+      case 'createEpic':
+      case 'renameEpic':
+        if (!values.name) {
           const field = event.currentTarget.elements.namedItem('name');
-          field.setCustomValidity('Введи название эпика.');
+          field.setCustomValidity('Введи название этапа.');
           field.reportValidity();
           return;
         }
-        saved = commit((map) =>
-          editEpic(map, dialog.module.id, values.epic, values.name),
-        );
+        if (dialog.type === 'renameEpic') {
+          if (values.name === dialog.epic.name) {
+            close();
+            return;
+          }
+          saved = commit((map) => {
+            const stage = map.nodes.find((node) => node.kind === 'epic' && node.id === dialog.epic.id);
+            if (!stage) return false;
+            stage.name = values.name;
+          }, 'Этап переименован');
+        } else {
+          saved = commit((map) => dialog.module
+            ? editEpic(map, dialog.module.id, 'new', values.name)
+            : createStage(map, values.name), 'Этап создан');
+        }
+        break;
+      case 'epic':
+        if (!values.epic) return;
+        saved = commit((map) => editEpic(map, dialog.module.id, values.epic));
         break;
       case 'version':
         if (!values.name) return;
@@ -1033,41 +1397,32 @@ function Application() {
 
   function localForm() {
     switch (dialog.type) {
-      case 'module':
+      case 'deleteEpic':
         return (
-          <ModuleForm
-            map={map}
-            module={dialog.module}
-            onClose={close}
-            initial={
-              dialog.module
-                ? dialog.module.periods.map((period) => period.teamId)
-                : preferredTeams(map)
-            }
-            onSave={(name, ids, extra) => {
-              if (
-                commit((map) =>
-                  updateModule(map, dialog.module?.id, name, ids, extra),
-                )
-              )
-                close();
-            }}
-          />
+          <form onSubmit={submitDialog}>
+            <p>Что сделать с модулями этапа «{dialog.epic.name}»?</p>
+            <div className="dialog-actions stage-actions">
+              <button type="button" onClick={close}>Отмена</button>
+              <button type="submit" value="keep">Перенести модули в карту</button>
+              <button type="submit" className="primary" value="delete">Удалить вместе с модулями</button>
+            </div>
+          </form>
+        );
+      case 'deleteProject':
+        return (
+          <form onSubmit={submitDialog}>
+            <p>Удалить «{project.map.name}»? Данные проекта и все его версии будут удалены без возможности восстановления.</p>
+            <DialogActions onClose={close} label="Удалить проект" />
+          </form>
         );
       case 'export':
         return <ExportForm map={map} version={version} onClose={close} />;
     }
     return (
       <form onSubmit={submitDialog}>
-        {(dialog.type === 'project' ||
-          dialog.type === 'version' ||
-          dialog.type === 'event') && (
+        {(dialog.type === 'version' || dialog.type === 'event') && (
           <label>
-            {dialog.type === 'project'
-              ? 'Название проекта'
-              : dialog.type === 'version'
-                ? 'Название версии'
-                : 'Название события'}
+            {dialog.type === 'version' ? 'Название версии' : 'Название события'}
             <input
               name="name"
               autoFocus
@@ -1088,17 +1443,6 @@ function Application() {
             />
           </label>
         )}
-        {dialog.type === 'owner' && (
-          <label>
-            Имя ответственного
-            <input
-              name="text"
-              autoFocus
-              defaultValue={dialog.period.owner}
-              maxLength={100}
-            />
-          </label>
-        )}
         {dialog.type === 'comment' && (
           <label>
             Пояснение
@@ -1111,50 +1455,30 @@ function Application() {
             />
           </label>
         )}
-        {dialog.type === 'epic' && (
-          <>
-            <label>
-              Эпик
-              <select
-                name="epic"
-                defaultValue="new"
-                onChange={(event) => {
-                  const name =
-                    event.currentTarget.form.elements.namedItem('name');
-                  name.disabled = event.target.value !== 'new';
-                  name.setCustomValidity('');
-                }}
-              >
-                <option value="new">Новый эпик</option>
-                {map.nodes
-                  .filter(
-                    (node) =>
-                      node.kind === 'epic' &&
-                      !node.modules.some(
-                        (module) => module.id === dialog.module.id,
-                      ),
-                  )
-                  .map((node) => (
-                    <option value={node.id} key={node.id}>
-                      {node.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Название нового эпика
-              <input
-                name="name"
-                maxLength={100}
-                onInput={(event) => event.currentTarget.setCustomValidity('')}
-              />
-            </label>
-          </>
+        {['createEpic', 'renameEpic', 'renameModule'].includes(dialog.type) && (
+          <label>
+            {dialog.type === 'renameModule' ? 'Название модуля' : 'Название этапа'}
+            <input
+              name="name"
+              required
+              data-dialog-autofocus=""
+              defaultValue={dialog.type === 'renameModule' ? dialog.module.name : dialog.epic?.name}
+              maxLength={100}
+              onInput={(event) => event.currentTarget.setCustomValidity('')}
+            />
+          </label>
         )}
-        <DialogActions
-          onClose={close}
-          label={dialog.type === 'project' ? 'Создать' : undefined}
-        />
+        {dialog.type === 'epic' && (
+          <label>
+            Этап
+            <select name="epic" required data-dialog-autofocus="">
+              {dialog.stages.map((stage) => (
+                <option value={stage.id} key={stage.id}>{stage.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        <DialogActions onClose={close} label={dialog.type === 'createEpic' ? 'Создать' : dialog.type === 'epic' ? 'Переместить' : undefined} />
       </form>
     );
   }
@@ -1164,16 +1488,16 @@ function Application() {
       <header className="topbar">
         <div className="project-nav">
           <span className="brand">
-            <Icon name="logo" />
-            <b>Roadmapper</b>
+            <WorkspaceIcon name="logo" size={32} />
           </span>
           {workspace.projects.length > 0 && (
             <Menu
               className="project-menu"
               label={
                 <>
-                  {project?.map.name || 'Проекты'}
-                  <Icon name="chevron" />
+                  <WorkspaceIcon name="project" />
+                  <span>{project?.map.name || 'Проекты'}</span>
+                  <WorkspaceIcon name="caret" />
                 </>
               }
               title="Выбрать проект"
@@ -1182,6 +1506,7 @@ function Application() {
                 <button
                   key={item.id}
                   aria-current={item.id === project?.id}
+                  disabled={editorOpen}
                   onClick={() => select(item.id)}
                 >
                   {item.map.name}
@@ -1191,12 +1516,9 @@ function Application() {
           )}
         </div>
         <div className="top-actions">
-          <button
-            className="primary"
-            onClick={() => setDialog({ type: 'project' })}
-          >
-            <Icon name="plus" />
-            Создать проект
+          <button className="workspace-pill workspace-primary" disabled={editorOpen} onClick={createRoadmap}>
+            <WorkspaceIcon name="new-project" />
+            Новый проект
           </button>
           <span
             className="avatar"
@@ -1225,10 +1547,10 @@ function Application() {
             </p>
             <button
               className="primary"
-              onClick={() => setDialog({ type: 'project' })}
+              onClick={createRoadmap}
             >
               <Icon name="plus" />
-              Создать проект
+              Создать дорожку
             </button>
           </div>
         </main>
@@ -1238,64 +1560,78 @@ function Application() {
             <div className="title-group">
               <ProjectTitle
                 key={`${project.id}-${versionId}`}
-                name={map.name}
+                name={map.untitled && !version ? '' : map.name}
                 editable={editable}
+                isNew={newProjectId === project.id}
+                onFinishNaming={() => setNewProjectId('')}
+                onSaveVersion={() => setDialog({ type: 'version' })}
+                onDelete={() => setDialog({ type: 'deleteProject', projectId: project.id })}
                 onSave={(name) =>
                   commit((map) => {
                     map.name = name;
+                    delete map.untitled;
                   })
                 }
               />
               <VersionMenu
                 versions={project.versions}
-                current={versionId}
+                current={version}
+                disabled={editorOpen}
                 onSelect={(id) => {
                   setVersion(id);
+                  setEditorOpen(false);
                   setToday((value) => value + 1);
                 }}
               />
-              {version && (
-                <span
-                  className="version-badge"
-                  title={formatDate(version.savedAt.slice(0, 10))}
-                >
-                  {version.name}
-                </span>
+            </div>
+            <button className="workspace-pill export-button" disabled={modules.length === 0} onClick={() => setDialog({ type: 'export' })}>
+              <WorkspaceIcon name="download" />
+              Экспорт в PDF
+            </button>
+          </header>
+          <div className="dataset-toolbar">
+            <div className="team-filters" role="group" aria-label="Команды">
+              {activeTeams.length > 0 && (
+                <button className="workspace-pill" aria-pressed={!visibleTeam} onClick={() => setTeamFilter('')}>
+                  Все команды
+                </button>
               )}
+              {activeTeams.map(({ id, name }) => (
+                <button className="workspace-pill" key={id} data-team={id} aria-pressed={visibleTeam === id} onClick={() => setTeamFilter(id)}>
+                  <WorkspaceIcon name="team" size={12} />
+                  {name}
+                </button>
+              ))}
             </div>
             <div className="map-tools">
-              <div className="segmented" role="group" aria-label="Масштаб">
+              {availableUndo && (
+                <div className="module-undo">
+                  <span role="status">{availableUndo.label}</span>
+                  <button className="workspace-pill" disabled={editorOpen} onClick={undoModuleChange}>Отменить последнее изменение</button>
+                </div>
+              )}
+              {editable && (
+                <button className="workspace-pill event-button" onClick={() => setDialog({ type: 'event' })}>
+                  <WorkspaceIcon name="calendar" />
+                  Добавить событие
+                </button>
+              )}
+              <button className="workspace-pill today-button" onClick={() => setToday((value) => value + 1)}>
+                Сегодня
+              </button>
+              <Menu
+                className="scale-menu"
+                label={<><WorkspaceIcon name="scale" />{SCALES[scale]}</>}
+                title={`Масштаб: ${SCALES[scale]}`}
+              >
                 {Object.entries(SCALES).map(([id, label]) => (
-                  <button
-                    type="button"
-                    key={id}
-                    aria-pressed={scale === id}
-                    onClick={() => setScale(id)}
-                  >
+                  <button type="button" key={id} aria-current={scale === id} onClick={() => setScale(id)}>
                     {label}
                   </button>
                 ))}
-              </div>
-              <button onClick={() => setToday((value) => value + 1)}>
-                Сегодня
-              </button>
-              {editable && (
-                <>
-                  <button onClick={() => setDialog({ type: 'event' })}>
-                    <Icon name="calendar" />
-                    Добавить событие
-                  </button>
-                  <button onClick={() => setDialog({ type: 'version' })}>
-                    Сохранить версию
-                  </button>
-                </>
-              )}
-              <button onClick={() => setDialog({ type: 'export' })}>
-                <Icon name="export" />
-                Экспорт PDF
-              </button>
+              </Menu>
             </div>
-          </header>
+          </div>
           <Chart
             key={`${project.id}-${versionId}`}
             map={map}
@@ -1303,6 +1639,9 @@ function Application() {
             scale={scale}
             editable={editable}
             goToday={goToday}
+            teamId={visibleTeam}
+            onShowAllTeams={() => setTeamFilter('')}
+            onEditorChange={setEditorOpen}
             onEdit={setDialog}
             commit={commit}
           />

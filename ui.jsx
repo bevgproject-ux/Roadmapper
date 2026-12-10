@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { formatDate, STATUSES, today } from './model.js';
+import { formatDate, isPresetTeam, STATUSES, today, uuid } from './model.js';
 
 const ICONS = {
   logo: 'M4 5h16M4 12h16M4 19h16M7 3v4m9 3v4m-5 3v4',
@@ -30,6 +30,10 @@ export function Icon({ name }) {
       <path d={ICONS[name]} />
     </svg>
   );
+}
+
+export function WorkspaceIcon({ name, size = 16 }) {
+  return <img className="workspace-icon" src={`/design/icons/workspace-${name}.svg`} alt="" width={size} height={size} />;
 }
 
 export function Menu({ label, children, className = '', title, floating = false }) {
@@ -78,17 +82,19 @@ export function Menu({ label, children, className = '', title, floating = false 
   );
 }
 
-export function Dialog({ title, onClose, children }) {
+export function Dialog({ title, onClose, children, className = '', style }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
+    dialog.querySelector('[data-dialog-autofocus]')?.focus();
     return () => dialog.close();
   }, []);
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={`dialog ${className}`}
+      style={style}
       aria-labelledby="dialog-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -119,102 +125,212 @@ export function DialogActions({ onClose, label = 'Сохранить' }) {
   );
 }
 
-export function ModuleForm({ map, module, initial, onSave, onClose }) {
-  const [picked, setPicked] = useState(initial);
-  const [extra, setExtra] = useState([]);
-  const [name, setName] = useState('');
-  function addTeam() {
-    const value = name.trim();
-    if (!value) return;
-    if (
-      !extra.some(
-        (item) =>
-          item.toLocaleLowerCase('ru') === value.toLocaleLowerCase('ru'),
-      )
-    ) {
-      setExtra([...extra, value]);
-    }
-    setName('');
+export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
+  const creating = !module;
+  const [name, setName] = useState(module?.name || '');
+  const [entries, setEntries] = useState(() => {
+    const byId = new Map(teams.map((team) => [team.id, team]));
+    const owners = new Map([...(module?.periods || []), ...(module?.inactivePeriods || [])].map((period) => [period.teamId, period.owner]));
+    return [...initial.map((id) => byId.get(id)).filter(Boolean), ...teams.filter((team) => !initial.includes(team.id))]
+      .map((team) => ({ ...team, owner: owners.get(team.id) || '' }));
+  });
+  const [selected, setSelected] = useState(initial);
+  const titleRef = useRef(null);
+  const newTeamRef = useRef(null);
+  const [newTeamId, setNewTeamId] = useState('');
+  const addTeamRef = useRef(null);
+  const [error, setError] = useState('');
+  const originals = new Map(teams.map((team) => [team.id, team.name]));
+  const removed = entries.filter((team) => team.removed && originals.has(team.id));
+  const renamed = entries.some((team) => !team.removed && originals.has(team.id) && originals.get(team.id) !== team.name.trim());
+
+  useLayoutEffect(() => {
+    if (newTeamId) newTeamRef.current?.focus();
+  }, [newTeamId]);
+
+  function updateTeam(id, change) {
+    setEntries((current) => current.map((team) => team.id === id ? { ...team, ...change } : team));
+    setError('');
   }
+
+  function addTeam() {
+    const id = uuid();
+    setEntries((current) => [...current, { id, name: '' }]);
+    setSelected((current) => [...current, id]);
+    setNewTeamId(id);
+    setError('');
+  }
+
+  function cancelNewTeam(id) {
+    setEntries((current) => current.filter((team) => team.id !== id));
+    setSelected((current) => current.filter((teamId) => teamId !== id));
+    setError('');
+    addTeamRef.current?.focus();
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    const title = name.trim();
+    const active = entries.filter((team) => !team.removed);
+    if (!title) {
+      setError('Введите название модуля.');
+      titleRef.current.focus();
+      return;
+    }
+    const names = new Set();
+    for (const team of active) {
+      const key = team.name.trim().toLocaleLowerCase('ru');
+      if (!key || names.has(key)) {
+        setError(key ? 'Названия команд должны различаться.' : 'Введите название новой команды.');
+        event.currentTarget.elements.namedItem(team.id)?.focus();
+        return;
+      }
+      names.add(key);
+    }
+    const teamIds = active.filter((team) => selected.includes(team.id)).map((team) => team.id);
+    onSave(title, entries, teamIds);
+  }
+
   return (
     <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const title = new FormData(event.currentTarget).get('name').trim();
-        if (title)
-          onSave(title, picked, name.trim() ? [...extra, name.trim()] : extra);
+      className="module-editor"
+      aria-label={module ? 'Настройки модуля' : 'Новый модуль'}
+      onSubmit={submit}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+          event.stopPropagation();
+          onCancel();
+        }
       }}
     >
-      <label>
-        Название модуля
-        <input
-          name="name"
-          required
-          maxLength={100}
-          defaultValue={module?.name}
-          autoFocus
-        />
-      </label>
-      <fieldset>
-        <legend>Команды</legend>
-        {[
-          ...picked.map((id) => map.teams.find((team) => team.id === id)),
-          ...map.teams.filter((team) => !picked.includes(team.id)),
-        ]
-          .filter(Boolean)
-          .map((team) => (
-            <label className="check" key={team.id}>
-              <input
-                type="checkbox"
-                checked={picked.includes(team.id)}
-                onChange={(event) =>
-                  setPicked(
-                    event.target.checked
-                      ? [...picked, team.id]
-                      : picked.filter((id) => id !== team.id),
-                  )
-                }
-              />
-              {team.name}
-            </label>
-          ))}
-        {extra.map((team) => (
-          <label className="check" key={team}>
-            <input
-              type="checkbox"
-              checked
-              onChange={() => setExtra(extra.filter((item) => item !== team))}
-            />
-            {team}
-          </label>
-        ))}
-      </fieldset>
-      <label>
-        Новая команда
-        <span className="inline-input">
+      <div className="module-editor-title">
+        <label htmlFor="module-editor-name">Название модуля</label>
+        <div className="module-name-field">
           <input
-            placeholder="Название команды"
+            id="module-editor-name"
+            data-dialog-autofocus=""
+            ref={titleRef}
+            placeholder="Введите название модуля"
             value={name}
             maxLength={100}
-            onChange={(event) => setName(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && name.trim()) {
-                event.preventDefault();
-                addTeam();
-              }
+            autoFocus
+            onFocus={(event) => {
+              const field = event.currentTarget;
+              field.setSelectionRange(field.value.length, field.value.length);
+            }}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError('');
             }}
           />
-          <button type="button" onClick={addTeam} disabled={!name.trim()}>
-            Добавить
-          </button>
-        </span>
-      </label>
-      <DialogActions onClose={onClose} />
+          {name && (
+            <button type="button" className="icon-button clear-name" aria-label="Очистить название" onClick={() => {
+              setName('');
+              setError('');
+              titleRef.current.focus();
+            }}>
+              <Icon name="close" />
+            </button>
+          )}
+        </div>
+      </div>
+      <fieldset className="module-teams">
+        <legend>Команды модуля</legend>
+        {entries.map((team) => {
+          const preset = isPresetTeam(team.id);
+          const isNew = !originals.has(team.id);
+
+          return (
+            <div className="module-team-setting" key={team.id}>
+              {team.removed ? (
+                <>
+                  <span className="removed-team">{team.name}</span>
+                  <button type="button" className="link-button" onClick={() => updateTeam(team.id, { removed: false })}>
+                    Вернуть
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="team-switch"
+                    role="switch"
+                    aria-label={team.name.trim() || 'Новая команда'}
+                    aria-checked={selected.includes(team.id)}
+                    onClick={() => setSelected((current) => current.includes(team.id)
+                      ? current.filter((id) => id !== team.id)
+                      : [...current, team.id])}
+                  />
+                  {preset || (creating && !isNew) ? (
+                    <span className="preset-team-name">{team.name}</span>
+                  ) : (
+                    <div className={isNew ? 'team-name-field is-new' : 'team-name-field'}>
+                      <input
+                        ref={newTeamId === team.id ? newTeamRef : undefined}
+                        name={team.id}
+                        className="team-name-input"
+                        aria-label={isNew ? 'Название новой команды' : `Название команды: ${originals.get(team.id)}`}
+                        placeholder="Введите название команды"
+                        value={team.name}
+                        maxLength={100}
+                        onChange={(event) => updateTeam(team.id, { name: event.target.value })}
+                      />
+                      {isNew && team.name && (
+                        <button
+                          type="button"
+                          className="icon-button clear-team-name"
+                          aria-label="Очистить название команды"
+                          onClick={(event) => {
+                            event.currentTarget.parentElement.querySelector('input').focus();
+                            updateTeam(team.id, { name: '' });
+                          }}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {isNew ? (
+                    <button type="button" className="link-button" aria-label="Отменить добавление команды" onClick={() => cancelNewTeam(team.id)}>
+                      Отмена
+                    </button>
+                  ) : !preset && !creating && (
+                    <button type="button" className="icon-button" aria-label={`Удалить команду: ${team.name}`} onClick={() => updateTeam(team.id, { removed: true })}>
+                      <img src="/design/icons/trash.svg" alt="" width="16" height="16" />
+                    </button>
+                  )}
+                </>
+              )}
+              {!team.removed && selected.includes(team.id) && (
+                <input
+                  className="module-owner-field"
+                  aria-label={`Ответственный: ${team.name.trim() || 'Новая команда'}`}
+                  placeholder="Ответственный (необязательно)"
+                  value={team.owner || ''}
+                  maxLength={100}
+                  onChange={(event) => updateTeam(team.id, { owner: event.target.value })}
+                />
+              )}
+            </div>
+          );
+        })}
+        <button ref={addTeamRef} type="button" className="add-team-button" onClick={addTeam}>
+          <Icon name="plus" />
+          Добавить команду
+        </button>
+      </fieldset>
+      {renamed && <p className="module-editor-note">Новое название команды появится во всех модулях проекта после сохранения.</p>}
+      {removed.length > 0 && <p className="module-editor-note">После сохранения данные удаленных команд исчезнут из всех модулей рабочей карты.</p>}
+      {error && <p className="module-editor-error" role="alert">{error}</p>}
+      <div className="module-editor-actions">
+        <button type="button" onClick={onCancel}>Отмена</button>
+        <button type="submit" className="primary">{module ? 'Сохранить' : 'Создать модуль'}</button>
+      </div>
     </form>
   );
 }
 
-export function StatusCell({ period, editable, warning, onSave }) {
+export function StatusCell({ period, editable, warning, onSave, onEditOwner }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="status-cell" data-status={period.status}>
@@ -262,12 +378,13 @@ export function StatusCell({ period, editable, warning, onSave }) {
             aria-expanded={open}
             title={period.comment ? undefined : 'Добавить комментарий'}
             onMouseEnter={() => period.comment && setOpen(true)}
-            onClick={() => setOpen(true)}
+            onClick={() => period.comment ? setOpen(true) : onSave(null)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') setOpen(false);
             }}
           >
-            <Icon name="comment" />
+            <img src="/design/icons/tree-comment.svg" alt="" width="16" height="16" />
+            {period.comment && <img className="comment-dot" src="/design/icons/tree-comment-dot.svg" alt="" width="8" height="8" />}
           </button>
           {open && (
             <span
@@ -291,70 +408,92 @@ export function StatusCell({ period, editable, warning, onSave }) {
           )}
         </span>
       )}
+      {editable && (
+        <Menu className="team-row-menu" floating label={<img src="/design/icons/tree-more.svg" alt="" width="16" height="16" />} title="Действия с командой">
+          <button onClick={onEditOwner}>Изменить ответственного</button>
+          <button onClick={() => onSave(null)}>{period.comment ? 'Редактировать комментарий' : 'Добавить комментарий'}</button>
+        </Menu>
+      )}
     </div>
   );
 }
 
-export function ProjectTitle({ name, editable, onSave }) {
-  const [editing, setEditing] = useState(false);
-  if (!editing)
-    return (
-      <h1>
-        {editable ? (
-          <button
-            className="title-button"
-            onClick={() => setEditing(true)}
-            title="Переименовать проект"
-          >
-            {name}
-            <Icon name="edit" />
-          </button>
-        ) : (
-          name
-        )}
-      </h1>
-    );
+export function ProjectTitle({ name, editable, isNew, onFinishNaming, onSave, onSaveVersion, onDelete }) {
+  if (!editable) return <h1>{name}</h1>;
+
   return (
-    <form
-      className="title-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const value = new FormData(event.currentTarget).get('title').trim();
-        if (!value) return;
-        onSave(value);
-        setEditing(false);
-      }}
-    >
-      <input
-        name="title"
-        aria-label="Название проекта"
-        autoFocus
-        defaultValue={name}
-        maxLength={100}
-        required
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') setEditing(false);
-        }}
-      />
-      <button type="submit">Сохранить</button>
-    </form>
+    <>
+      <h1>
+        <input
+          className="project-title-input"
+          aria-label="Название проекта"
+          defaultValue={isNew ? '' : name}
+          placeholder="Введите название проекта"
+          autoFocus={isNew}
+          onPointerDown={(event) => {
+            const field = event.currentTarget;
+            if (event.button !== 0 || field === document.activeElement) return;
+            event.preventDefault();
+            field.focus();
+          }}
+          onFocus={(event) => {
+            const field = event.currentTarget;
+            field.setSelectionRange(field.value.length, field.value.length);
+          }}
+          maxLength={100}
+          onBlur={(event) => {
+            const field = event.currentTarget;
+            const value = field.value.trim();
+            field.value = value && value !== name && onSave(value) ? value : name;
+            if (isNew) onFinishNaming();
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Enter') event.currentTarget.blur();
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              const field = event.currentTarget;
+              field.value = name;
+              field.blur();
+            }
+          }}
+        />
+      </h1>
+      <Menu
+        className="project-actions"
+        title="Действия с проектом"
+        label={<WorkspaceIcon name="more" />}
+      >
+        <button onClick={onSaveVersion}>Сохранить версию</button>
+        <button onClick={onDelete}>Удалить проект</button>
+      </Menu>
+    </>
   );
 }
 
-export function VersionMenu({ versions, current, onSelect }) {
+export function VersionMenu({ versions, current, disabled, onSelect }) {
   return (
     <Menu
       className="version-menu"
-      label={<Icon name="branch" />}
-      title="Выбрать версию"
+      label={
+        <>
+          <span className="version-icon">
+            <WorkspaceIcon name="branch" />
+            {current && <span className="version-dot" aria-hidden="true" />}
+          </span>
+          {current && <span className="version-badge">{current.name}</span>}
+        </>
+      }
+      title={current ? `Выбрать версию. ${current.name}` : 'Выбрать версию'}
     >
-      <button aria-current={!current} onClick={() => onSelect('')}>
+      <button aria-current={!current} disabled={disabled} onClick={() => onSelect('')}>
         Рабочая карта
       </button>
       {versions.map((version) => (
         <button
           key={version.id}
-          aria-current={current === version.id}
+          aria-current={current?.id === version.id}
+          disabled={disabled}
           onClick={() => onSelect(version.id)}
         >
           <span>{version.name}</span>

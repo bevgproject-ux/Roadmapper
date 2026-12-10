@@ -1081,11 +1081,11 @@
         "dark": "color-mix(in srgb, var(--ic-text-secondary-on-surface) 65%, var(--ic-appearance-modalsurface))"
       },
       "buttonFill": {
-        "light": "#201A28",
+        "light": "#202020",
         "dark": "#141414"
       },
       "buttonHover": {
-        "light": "#383340",
+        "light": "#383838",
         "dark": "#303030"
       },
       "buttonText": {
@@ -1093,7 +1093,7 @@
         "dark": "#FFFFFF"
       },
       "buttonBorder": {
-        "light": "#201A28",
+        "light": "#202020",
         "dark": "#777777"
       },
       "quietHover": {
@@ -1105,8 +1105,12 @@
         "dark": "#242424"
       },
       "overlay": {
-        "light": "#00000038",
-        "dark": "#00000080"
+        "light": "rgba(0,0,0,0.07)",
+        "dark": "rgba(0,0,0,0.18)"
+      },
+      "modalPanelShadow": {
+        "light": "0 2px 10px rgba(0,0,0,0.08), 0 16px 48px rgba(0,0,0,0.14)",
+        "dark": "0 2px 10px rgba(0,0,0,0.20), 0 16px 48px rgba(0,0,0,0.32)"
       },
       "divider": {
         "light": "#D8D6DC",
@@ -1290,6 +1294,15 @@
       "weekend-label": "var(--ic-error-main)",
       "header-divider": "#ADABB0",
       "tree-shadow": "rgba(0,0,0,0.10)",
+      "tree-stage-fill": "#201A28",
+      "tree-module-fill": "#F7F7F8",
+      "empty-design-pill": "#F1DFFF",
+      "empty-development-pill": "#D8E9FF",
+      "empty-analytics-pill": "#D7F2DF",
+      "empty-data-pill": "#FFE8AE",
+      "module-drag-fill": "#E9E9E9",
+      "module-drag-shadow": "0 0 16px rgba(0,0,0,0.22)",
+      "tree-status-done": "#089E17",
       "backend": "#7C28E3",
       "frontend": "#016EFF",
       "design": "#9C57F1",
@@ -1297,8 +1310,8 @@
       "bigdata": "#494152",
       "other": "#767676",
       "backend-unstarted": "#CBA5F8",
-      "header-gradient-start": "#E3D7FA",
-      "header-gradient-middle": "#EFE7FA",
+      "header-gradient-start": "#EBDEFC",
+      "header-gradient-middle": "#F2E8FD",
       "warning-background": "#FFF1DE",
       "warning-foreground": "#7D400D",
       "status-active-background": "#E4EAFD",
@@ -1313,15 +1326,19 @@
       "team-5": "#767676",
       "team-6": "#32658C",
       "team-7": "#65559B",
+      "workspace-divider": "#0707071A",
+      "workspace-outline": "#D8D6DC",
+      "workspace-shadow": "#07070708",
       "table-shadow": "0 4px 20px rgba(32,26,40,0.10), 0 1px 4px rgba(32,26,40,0.07)"
     },
     "dimensions": {
       "sidebar-width": 320,
-      "header-height": 64,
-      "page-padding": 24,
+      "header-height": 56,
+      "workspace-toolbar-height": 48,
+      "page-padding": 20,
       "section-gap": 32,
       "tab-padding": 2,
-      "map-label-width": 559,
+      "map-label-width": 528,
       "map-caption-height": 32,
       "map-header-height": 63,
       "map-day-width": 28,

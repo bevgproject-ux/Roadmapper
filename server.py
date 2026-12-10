@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 ASSETS = {
     "/assets/": (DIST / "assets", {".js", ".css"}),
-    "/design/": (ROOT / "design", {".css", ".svg", ".otf"}),
+    "/design/": (ROOT / "design", {".css", ".svg", ".otf", ".png"}),
 }
 
 
