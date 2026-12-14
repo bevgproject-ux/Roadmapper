@@ -72,5 +72,9 @@ test('Периоды включают границы, изменение кра�
   assert.equal(duration(periodChange(period, 20, 'start')), 1);
   assert.ok(needsAttention(period, '2026-12-31'));
   assert.ok(!needsAttention({ ...period, status: 'active' }, '2026-12-31'));
-  assert.ok(!needsAttention(period, '2027-01-01'));
+  assert.ok(needsAttention(period, '2027-01-01'));
+  assert.ok(needsAttention({ ...period, status: 'active' }, '2027-01-01'));
+  assert.ok(!needsAttention({ ...period, status: 'done' }, '2027-01-01'));
+  assert.ok(!needsAttention(period, '2026-12-30'));
+  assert.ok(!needsAttention({ ...period, end: '' }, '2027-01-01'));
 });

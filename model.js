@@ -35,12 +35,11 @@ export const formatDate = (value) =>
   value ? value.split('-').reverse().join('.') : '';
 export const duration = ({ start, end }) =>
   start && end ? day(end) - day(start) + 1 : 0;
-export const needsAttention = (period, date) =>
-  period.status === 'pending' &&
-  period.start &&
-  period.end &&
-  period.start <= date &&
-  date <= period.end;
+export function needsAttention({ start, end, status }, date) {
+  if (!start || !end || start > date) return false;
+  if (end < date) return status === 'pending' || status === 'active';
+  return status === 'pending';
+}
 
 export function createProject(name) {
   return {
@@ -127,6 +126,12 @@ function moduleLocation(map, id) {
     }
   }
   return null;
+}
+
+export function removeModule(map, id) {
+  const location = moduleLocation(map, id);
+  if (!location) return false;
+  location.list.splice(location.list.indexOf(location.module), 1);
 }
 
 export function duplicateModule(map, id) {

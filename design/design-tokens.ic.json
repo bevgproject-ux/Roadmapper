@@ -1127,7 +1127,7 @@
     "backgroundToken": "appearance.colors.modalSurface",
     "overlayToken": "appearance.colors.overlay",
     "borderToken": "appearance.colors.divider",
-    "radiusPx": 32,
+    "radiusPx": 48,
     "paddingToken": "spacing.variables.spacing/32",
     "actionGapToken": "spacing.variables.spacing/8",
     "shadow": {
@@ -1329,6 +1329,7 @@
       "workspace-divider": "#0707071A",
       "workspace-outline": "#D8D6DC",
       "workspace-shadow": "#07070708",
+      "rail-shadow": "rgba(7,7,7,0.0345)",
       "table-shadow": "0 4px 20px rgba(32,26,40,0.10), 0 1px 4px rgba(32,26,40,0.07)"
     },
     "dimensions": {
@@ -1341,7 +1342,7 @@
       "map-label-width": 528,
       "map-caption-height": 32,
       "map-header-height": 63,
-      "map-day-width": 28,
+      "map-day-width": 30,
       "map-quarter-day-width": 6,
       "epic-row-height": 42,
       "module-row-height": 42,

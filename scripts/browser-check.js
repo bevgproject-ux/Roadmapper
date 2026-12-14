@@ -89,7 +89,7 @@ const active = async () => {
 const submit = () =>
   run('document.querySelector("dialog form").requestSubmit();');
 const row = (id) => `[data-row="${id}"]`;
-const moduleMenu = (id) => click(row(id) + ' .menu summary');
+const moduleMenu = (id) => click(row(id) + ' .menu-icon summary');
 const createProject = async (name) => {
   await textButton('Новый проект', '.topbar button');
   const field = '.project-title-input';
@@ -119,13 +119,13 @@ const enterInline = async (selector, value) => {
 };
 const openModuleDraft = async (name) => {
   if (await has('.empty-map-action')) await click('.empty-map-action');
-  else await textButton('Новый модуль', '.bottom-row button');
+  else await textButton('Добавить модуль', '.bottom-row button');
   await waitFor('#module-editor-name');
   assert.equal(await evaluate(`(() => {
     const modal = document.querySelector('dialog[open]');
     const panel = getComputedStyle(modal);
     const backdrop = getComputedStyle(modal, '::backdrop');
-    return panel.borderRadius === '32px' && panel.boxShadow !== 'none' &&
+    return panel.borderRadius === '48px' && panel.boxShadow !== 'none' &&
       backdrop.backdropFilter === 'blur(7px)' && backdrop.backgroundImage.startsWith('linear-gradient');
   })()`), true);
   assert.equal(await evaluate('document.activeElement.placeholder'), 'Введите название модуля');
@@ -135,6 +135,7 @@ const comment = async (id, text) => {
   await click(row(id) + ' .comment-control > button');
   if (await has(row(id) + ' .comment-tip button')) await click(row(id) + ' .comment-tip button');
   await setField('dialog textarea', text);
+  assert.equal(await has('dialog .dialog-field-clear'), false);
   await submit();
 };
 const dragRow = async (id, target, position = 'after', indicator) => {
@@ -147,13 +148,21 @@ const dragRow = async (id, target, position = 'after', indicator) => {
     source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer, clientY: source.getBoundingClientRect().top + 8 }));
     if (dataTransfer.types.join() !== 'application/x-roadmap-row' || source.querySelector('img').draggable)
       throw new Error('В перетаскивание попали данные для браузера');
+    const sourceRow = source.closest('.chart-row');
+    if (!sourceRow.classList.contains('row-epic')) {
+      const preview = document.querySelector('.row-drag-preview');
+      const card = preview.querySelector(sourceRow.classList.contains('row-team') ? '.labels-rail' : '.section-cell');
+      if (getComputedStyle(preview).backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+          getComputedStyle(preview).boxShadow !== 'none' || getComputedStyle(card).borderRadius !== '8px')
+        throw new Error('Превью перетаскивания должно иметь скругление и прозрачный фон вокруг карточки');
+    }
     target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientY, dataTransfer }));
     window.testDrag = { source, target, dataTransfer, clientY };
   `);
   if (indicator) {
     await waitFor(indicator);
     const group = await evaluate(`(() => {
-      const preview = document.querySelector('.module-drag-preview');
+      const preview = document.querySelector('.row-drag-preview');
       return [preview?.querySelectorAll('.row-module').length, preview?.querySelectorAll('.row-team').length, document.querySelectorAll('.module-drag-source').length];
     })()`);
     assert.equal(group[0], 1);
@@ -166,7 +175,7 @@ const dragRow = async (id, target, position = 'after', indicator) => {
     target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, clientY, dataTransfer }));
     source.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer }));
   `);
-  assert.equal(await has('.module-drag-preview, .module-drag-source, .drop-inside, .drop-after, .drop-before'), false);
+  assert.equal(await has('.row-drag-preview, .module-drag-source, .drop-inside, .drop-after, .drop-before'), false);
 };
 async function selectRange(id, start, end) {
   await click(row(id) + ' .range-trigger');
@@ -249,7 +258,7 @@ try {
   await waitFor('.chart-scroll');
   assert.equal(await has('.chart-row'), false);
   assert.equal(await has('.empty-map-action'), true);
-  assert.equal(await evaluate("document.querySelector('#map-empty-title').textContent"), 'С чего начнем?');
+  assert.equal(await evaluate("document.querySelector('#map-empty-title').textContent"), 'С чего начнём?');
   assert.equal(await evaluate("document.querySelectorAll('.map-empty-illustration [data-team]').length"), 4);
   await click('.empty-stage-action');
   await setField('dialog [name=name]', 'Первый этап');
@@ -279,6 +288,13 @@ try {
   assert.equal((await active()).map.nodes.length, 0);
   await click('.clear-name');
   assert.equal(await evaluate("document.querySelector('#module-editor-name').value"), '');
+  assert.equal(await evaluate("document.activeElement.id"), 'module-editor-name');
+  await textButton('Создать модуль', '.module-editor button');
+  assert.equal(await evaluate(`(() => {
+    const field = document.querySelector('#module-editor-name');
+    const error = document.getElementById(field.getAttribute('aria-describedby'));
+    return error.textContent === field.placeholder && getComputedStyle(field).borderColor === 'rgb(227, 37, 37)';
+  })()`), true);
   await textButton('Отмена', '.module-editor button');
   assert.equal((await active()).map.nodes.length, 0);
 
@@ -286,13 +302,41 @@ try {
   assert.equal(await has('dialog.module-create-dialog[open]'), true);
   assert.equal(await evaluate(`(() => {
     const modal = document.querySelector('.module-create-dialog');
-    const chart = document.querySelector('.chart-scroll');
-    return modal.getBoundingClientRect().left === chart.getBoundingClientRect().left && getComputedStyle(modal).borderWidth === '0px';
+    const modalStyle = getComputedStyle(modal);
+    const cancel = getComputedStyle(modal.querySelector('.dialog-cancel'));
+    const rect = modal.getBoundingClientRect();
+    return Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 1 &&
+      Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 1 &&
+      modalStyle.borderRadius === '48px' && cancel.borderWidth === '0px' &&
+      getComputedStyle(modal.querySelector('header')).borderBottomWidth === '0px' &&
+      getComputedStyle(modal.querySelector('h2')).fontSize === '20px' &&
+      getComputedStyle(modal.querySelector('form')).rowGap === '24px';
   })()`), true);
   assert.equal(await evaluate('document.querySelectorAll(".team-switch[aria-checked=true]").length'), 4);
   assert.equal(await has('[aria-label="Удалить команду: Аналитика"], [aria-label="Название команды: Аналитика"]'), false);
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('#module-editor-name')).borderRadius"), '99px');
+  assert.deepEqual(await evaluate(`(() => {
+    const field = document.querySelector('#module-editor-name');
+    field.blur();
+    const resting = getComputedStyle(field).borderColor;
+    field.focus();
+    return [resting, getComputedStyle(field).borderColor];
+  })()`), ['rgba(0, 0, 0, 0)', 'rgb(216, 214, 220)']);
+  const teamRowHeights = () => evaluate(`[...document.querySelectorAll('.module-team-setting')]
+    .map(row => row.getBoundingClientRect().height)`);
+  const initialRowHeights = await teamRowHeights();
   await click('.team-switch[aria-label="Аналитика"]');
+  assert.deepEqual(await teamRowHeights(), initialRowHeights);
+  assert.equal(new Set(initialRowHeights).size, 1);
+  assert.equal(await evaluate(`(() => {
+    const row = document.querySelector('.team-switch[aria-label="Аналитика"]').closest('.module-team-setting');
+    const name = row.querySelector('.module-team-main').getBoundingClientRect();
+    const owner = row.querySelector('.module-owner-field input');
+    const toggle = row.querySelector('.team-switch').getBoundingClientRect();
+    return owner.labels[0].textContent === 'Ответственный (опционально)' &&
+      owner.placeholder === 'Введите ответственного' &&
+      name.right <= owner.getBoundingClientRect().left && owner.getBoundingClientRect().right <= toggle.left;
+  })()`), true);
+  await setField('[aria-label="Ответственный: Аналитика"]', 'Ответственный за аналитику');
   await textButton('Добавить команду', '.module-teams button');
   await enterInline('[aria-label="Название новой команды"]', 'Черновик команды');
   assert.equal(await has('.clear-team-name'), true);
@@ -307,6 +351,7 @@ try {
   await textButton('Создать модуль', '.module-editor button');
   assert.equal((await active()).map.teams.some((team) => team.name === 'Аналитика'), true);
   const first = (await active()).map.nodes[0];
+  assert.equal(first.inactivePeriods.find(({ teamId }) => teamId === 'analytics').owner, 'Ответственный за аналитику');
   assert.equal(await has('.empty-map-action'), false);
   assert.equal(await has('.export-button:enabled'), true);
   await waitFor('.chart-scroll .row-track');
@@ -332,33 +377,84 @@ try {
   assert.equal(await evaluate(`document.querySelector('${row(frontend.id)} .owner-button small').textContent`), 'Ирина Волкова');
   assert.equal(await has(row(design.id) + ' .range-trigger.range-placeholder'), true);
   const alignment = await evaluate(`(() => {
-    const title = document.querySelector('${row(first.id)} .module-name-button');
+    const title = document.querySelector('${row(first.id)} .module-name');
     const dot = document.querySelector('${row(design.id)} .team-name b');
     return dot.getBoundingClientRect().left - title.getBoundingClientRect().left - parseFloat(getComputedStyle(title).paddingLeft);
   })()`);
   assert.ok(Math.abs(alignment) <= 1, `Отступ команды отличается от отступа названия модуля на ${alignment}px`);
-  await moduleMenu(design.id);
-  await textButton('Изменить ответственного', row(design.id) + ' .team-row-menu button');
+  await click(row(design.id) + ' .owner-add');
+  assert.equal(await evaluate(`document.querySelector('${row(design.id)} .team-owner-input').placeholder`), 'Введите ответственного');
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('${row(design.id)} .team-owner-input')).borderRadius`), '0px');
+  const ownerPlaceholderFits = () => evaluate(`(() => {
+    const field = document.querySelector('${row(design.id)} .team-owner-input');
+    const style = getComputedStyle(field, '::placeholder');
+    const context = document.createElement('canvas').getContext('2d');
+    context.font = style.fontSize + ' ' + style.fontFamily;
+    return field.clientWidth >= context.measureText(field.placeholder).width;
+  })()`);
+  assert.equal(await ownerPlaceholderFits(), true);
+  await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 780, deviceScaleFactor: 1, mobile: false });
+  assert.equal(await ownerPlaceholderFits(), true);
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 952, deviceScaleFactor: 1, mobile: false });
   await enterInline(row(design.id) + ' .team-owner-input', 'Анна Петрова');
+  assert.equal(await evaluate(`(() => {
+    const team = document.querySelector('${row(design.id)} .team-text');
+    const name = team.querySelector('.team-name b').getBoundingClientRect();
+    const owner = team.querySelector('.owner-name small');
+    const rect = owner.getBoundingClientRect();
+    return Math.abs(name.left - rect.left) < 1 && rect.top >= name.bottom &&
+      getComputedStyle(owner).whiteSpace === 'nowrap';
+  })()`), true);
+  assert.equal(await has(row(design.id) + ' .team-row-menu'), false);
   assert.equal(await evaluate(`document.querySelector('${row(design.id)} .owner-button small').textContent`), 'Анна Петрова');
   await dragRow(design.id, row(frontend.id));
   assert.equal((await active()).map.nodes[0].periods[1].owner, 'Анна Петрова');
 
   const configure = async () => {
     await moduleMenu(first.id);
-    await textButton('Редактировать модуль', row(first.id) + ' button');
+    await textButton('Редактировать команды', row(first.id) + ' button');
   };
-  await click(row(first.id) + ' .module-name-button');
+  await click(row(first.id) + ' .row-track');
   assert.equal(await has(row(design.id)), false);
   assert.equal(await has('dialog[open]'), false);
-  await click(row(first.id) + ' .module-name-button');
+  await click(row(first.id) + ' .module-name');
   assert.equal(await has(row(design.id)), true);
-  await click(row(first.id) + ' .module-rename');
+  const moduleGeometry = () => evaluate(`(() => {
+    const card = document.querySelector('${row(first.id)} .section-cell');
+    const { top, height } = card.getBoundingClientRect();
+    const offsets = ['.grip', '.module-caret', '.module-name', '.module-count', '.menu-icon summary']
+      .map((selector) => card.querySelector(selector).getBoundingClientRect().top - top);
+    return { height, offsets };
+  })()`);
+  const withoutDescription = await moduleGeometry();
+  await moduleMenu(first.id);
+  await textButton('Переименовать', row(first.id) + ' .menu button');
   assert.equal(await evaluate("document.querySelector('dialog [name=name]').value"), 'Модуль А');
   assert.equal(await has('dialog .module-teams'), false);
   await setField('dialog [name=name]', 'Модуль А переименован');
+  await setField('dialog [name=description]', 'Первая строка\nВторая строка\nТретья строка\nЧетвертая строка');
   await textButton('Сохранить', 'dialog button');
   assert.equal((await active()).map.nodes[0].name, 'Модуль А переименован');
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('${row(first.id)} .module-description')).webkitLineClamp`), '3');
+  const withDescription = await moduleGeometry();
+  assert.deepEqual(withDescription.offsets, withoutDescription.offsets);
+  assert.equal(await evaluate(`(() => {
+    const description = document.querySelector('${row(first.id)} .module-description');
+    const team = document.querySelector('${row(design.id)} .team-name b');
+    return getComputedStyle(description).fontSize === getComputedStyle(team).fontSize &&
+      description.getBoundingClientRect().height === ${withDescription.height - withoutDescription.height};
+  })()`), true);
+  await run("document.querySelector('.undo-button').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));");
+  await waitFor('.roadmap-tooltip:popover-open');
+  assert.equal(await evaluate(`(() => {
+    const tooltip = document.querySelector('.roadmap-tooltip');
+    return tooltip.textContent === 'Отменить действие' &&
+      getComputedStyle(tooltip).fontFamily.includes('Moscow Sans W') &&
+      getComputedStyle(tooltip).backgroundColor === 'rgb(7, 7, 7)' &&
+      getComputedStyle(tooltip).color === 'rgb(255, 255, 255)' &&
+      getComputedStyle(tooltip).boxShadow !== 'none';
+  })()`), true);
+  await run("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));");
   const before = (await active()).map;
   await configure();
   assert.equal(await has('dialog.module-create-dialog[open] .module-teams'), true);
@@ -367,8 +463,7 @@ try {
   assert.equal(await has('.project-menu button:enabled'), false);
   assert.equal(await has('.version-menu button:enabled'), false);
   await click('.team-switch[aria-label="Дизайн"]');
-  await run("document.querySelector('#module-editor-name').focus(); document.querySelector('#module-editor-name').select();");
-  await enterInline('#module-editor-name', 'Новое название');
+  assert.equal(await has('#module-editor-name'), false);
   assert.deepEqual((await active()).map, before);
   await textButton('Отмена', '.module-editor button');
   assert.deepEqual((await active()).map, before);
@@ -380,7 +475,7 @@ try {
   await click('[aria-label="Удалить команду: Команда пилота"]');
   await textButton('Сохранить', '.module-editor button');
   assert.equal((await active()).map.teams.some((team) => team.name === 'Команда пилота'), false);
-  await textButton('Отменить последнее изменение', '.module-undo button');
+  await click('.undo-button[data-tooltip="Отменить действие"]');
   assert.deepEqual((await active()).map, before);
 
   await openModuleDraft('Модуль Б');
@@ -397,7 +492,13 @@ try {
   const copy = (await active()).map.nodes[1];
   assert.notEqual(copy.periods[1].id, design.id);
   await moduleMenu(copy.id);
-  await textButton('Создать этап', '.menu[open] button');
+  await textButton('Удалить модуль', '.menu[open] button');
+  await textButton('Удалить модуль', 'dialog button');
+  assert.equal((await active()).map.nodes.some((node) => node.id === copy.id), false);
+  await click('.undo-button[data-tooltip="Отменить действие"]');
+  assert.equal((await active()).map.nodes.some((node) => node.id === copy.id), true);
+  await moduleMenu(copy.id);
+  await textButton('Добавить в этап', '.menu[open] button');
   assert.equal(await has('dialog select'), false);
   await setField('dialog [name=name]', 'Этап');
   await submit();
@@ -412,9 +513,9 @@ try {
   await dragRow(copy.id, '.bottom-row');
   assert.equal((await active()).map.nodes.at(-1).id, copy.id);
   await moduleMenu(copy.id);
-  await textButton('Переместить в этап', '.menu[open] button');
+  await textButton('Добавить в этап', '.menu[open] button');
   assert.equal(await has('dialog [name=name]'), false);
-  await textButton('Переместить', 'dialog button');
+  await textButton('Добавить', 'dialog button');
   assert.equal((await active()).map.nodes.find((node) => node.id === epic.id).modules[0].id, copy.id);
   await dragRow(copy.id, '.bottom-row');
   const lastTeamOfFirst = (await active()).map.nodes.find((node) => node.id === first.id).periods.at(-1).id;
@@ -433,7 +534,7 @@ try {
   assert.equal((await active()).map.nodes.find((node) => node.id === epic.id), undefined);
   assert.equal((await active()).map.nodes.some((node) => node.id === copy.id), true);
   await moduleMenu(copy.id);
-  await textButton('Создать этап', '.menu[open] button');
+  await textButton('Добавить в этап', '.menu[open] button');
   await setField('dialog [name=name]', 'Удаляемый этап');
   await submit();
   const disposable = (await active()).map.nodes.find((node) => node.kind === 'epic');
@@ -460,16 +561,31 @@ try {
     ),
     '1 день',
   );
-  await setField(row(design.id) + ' select', 'active');
+  await click(row(design.id) + ' .status-menu summary');
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('${row(design.id)} .status-menu .menu-items')).borderRadius`), '20px');
+  await textButton('В процессе', row(design.id) + ' .status-menu button');
   assert.equal(await has(row(design.id) + ' .warning'), false);
   await comment(design.id, 'Первая выноска');
   assert.equal(await has(row(design.id) + ' .comment-dot'), true);
   await click(row(design.id) + ' .comment-control > button');
   assert.equal(await evaluate(`document.querySelector('${row(design.id)} .comment-tip span').textContent`), 'Первая выноска');
+  assert.equal(await evaluate(`getComputedStyle(document.querySelector('${row(design.id)} .comment-tip')).borderRadius`), '20px');
   await comment(second.periods[0].id, 'Вторая выноска');
 
   await textButton('Сегодня');
-  await pointerDrag(row(design.id) + ' .period-bar', 28);
+  const beforePeriodMove = (await active()).map;
+  await pointerDrag(row(design.id) + ' .period-bar', 30);
+  assert.notDeepEqual((await active()).map, beforePeriodMove);
+  await click('.undo-button[aria-label="Отменить действие"]');
+  assert.deepEqual((await active()).map, beforePeriodMove);
+  await run("document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, ctrlKey: true, key: 'z', code: 'KeyZ' }));");
+  assert.equal((await active()).map.nodes.find((node) => node.id === second.id).periods[0].comment, '');
+  await run("document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, metaKey: true, key: 'z', code: 'KeyZ' }));");
+  assert.equal((await active()).map.nodes[0].periods.find((period) => period.id === design.id).comment, '');
+  assert.equal(await has('.undo-button:disabled'), true);
+  await comment(design.id, 'Первая выноска');
+  await comment(second.periods[0].id, 'Вторая выноска');
+  await pointerDrag(row(design.id) + ' .period-bar', 30);
   const shifted = (await active()).map.nodes[0].periods.find(
     (item) => item.id === design.id,
   );
@@ -488,7 +604,6 @@ try {
   `);
   assert.ok((await active()).map.nodes[0].periods.find((item) => item.id === design.id).end > lastDate);
   await textButton('Сегодня');
-  await waitFor('.chart-scroll.is-scrolling');
   assert.ok(
     await evaluate(`(()=>{
     const rail=document.querySelector('.chart-head .labels-rail').getBoundingClientRect();
@@ -505,7 +620,7 @@ try {
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...dayPoint });
   assert.equal(await evaluate(`(() => {
     const date = document.querySelector('button[aria-current=date]');
-    return date.title === 'Добавить событие' &&
+    return date.dataset.tooltip === 'Добавить событие' &&
       getComputedStyle(date.querySelector('.day-number')).display === 'none' &&
       getComputedStyle(date.querySelector('.day-add-icon')).display === 'grid' &&
       getComputedStyle(date.querySelector('.day-add-icon')).color === 'rgb(0, 0, 0)';
@@ -528,7 +643,7 @@ try {
   await submit();
   assert.equal((await active()).map.events.length, 2);
   assert.equal(await has('.event-row'), false);
-  assert.equal(await has('.timeline-header > .day-event-marker'), true);
+  assert.equal(await has('.timeline-events > .day-event-marker'), true);
   assert.equal(await evaluate(`(() => {
     const marker = document.querySelector('.day-event-marker').getBoundingClientRect();
     const header = document.querySelector('.timeline-header').getBoundingClientRect();
