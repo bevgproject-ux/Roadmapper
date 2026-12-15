@@ -111,13 +111,14 @@ export function Dialog({ title, onClose, children, className = '' }) {
   );
 }
 
-export function DialogActions({ onClose, label = 'Сохранить' }) {
+export function DialogActions({ onClose, label = 'Сохранить', destructive = false, children }) {
   return (
     <footer className="dialog-actions">
+      {children}
       <button type="button" className="dialog-cancel" onClick={onClose}>
         Отмена
       </button>
-      <button className="primary" type="submit">
+      <button className={destructive ? 'delete-action' : 'primary'} type="submit">
         {label}
       </button>
     </footer>
@@ -126,7 +127,7 @@ export function DialogActions({ onClose, label = 'Сохранить' }) {
 
 export function DialogTextField({
   label, id, className = '', inputRef, rows, value, defaultValue = '',
-  onValueChange, error, clearable = true, clearLabel = 'Очистить поле', clearClass = '', ...props
+  onValueChange, error, clearable = !rows, clearLabel = 'Очистить поле', clearClass = '', ...props
 }) {
   const localId = useId();
   const fieldId = id || localId;
@@ -198,6 +199,7 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
   const [selected, setSelected] = useState(initial);
   const titleRef = useRef(null);
   const newTeamRef = useRef(null);
+  const nameBeforeEdit = useRef('');
   const [newTeamId, setNewTeamId] = useState('');
   const addTeamRef = useRef(null);
   const [error, setError] = useState(null);
@@ -234,7 +236,7 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
     const title = name.trim();
     const active = entries.filter((team) => !team.removed);
     if (!title) {
-      setError({ field: 'title', message: 'Введите название модуля' });
+      setError({ field: 'title', message: 'Введите название задачи' });
       titleRef.current.focus();
       return;
     }
@@ -255,7 +257,7 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
   return (
     <form
       className="module-editor"
-      aria-label={module ? 'Редактировать команды' : 'Новый модуль'}
+      aria-label={module ? 'Редактировать команды' : 'Новая задача'}
       onSubmit={submit}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
@@ -267,11 +269,11 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
       {creating && (
         <>
           <DialogTextField
-            label="Название модуля"
+            label="Название задачи"
             id="module-editor-name"
             data-dialog-autofocus=""
             inputRef={titleRef}
-            placeholder="Введите название модуля"
+            placeholder="Введите название задачи"
             value={name}
             maxLength={100}
             clearLabel="Очистить название"
@@ -290,7 +292,7 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
         </>
       )}
       <fieldset className="module-teams">
-        <legend>Команды модуля</legend>
+        <legend>Команды</legend>
         {entries.map((team) => {
           const preset = isPresetTeam(team.id);
           const isNew = !originals.has(team.id);
@@ -305,34 +307,35 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
                       Вернуть
                     </button>
                   </>
+                ) : preset || (creating && !isNew) ? (
+                  <span className="preset-team-name">{team.name}</span>
                 ) : (
                   <>
-                    {preset || (creating && !isNew) ? (
-                      <span className="preset-team-name">{team.name}</span>
-                    ) : (
-                      <DialogTextField
-                        className="team-name-field"
-                        inputRef={newTeamId === team.id ? newTeamRef : undefined}
-                        name={team.id}
-                        aria-label={isNew ? 'Название новой команды' : `Название команды: ${originals.get(team.id)}`}
-                        placeholder="Введите название команды"
-                        value={team.name}
-                        maxLength={100}
-                        clearLabel="Очистить название команды"
-                        clearClass="clear-team-name"
-                        error={error?.field === team.id ? error.message : ''}
-                        onValueChange={(name) => updateTeam(team.id, { name })}
-                      />
-                    )}
-                    {isNew ? (
-                      <button type="button" className="link-button" aria-label="Отменить добавление команды" onClick={() => cancelNewTeam(team.id)}>
-                        Отмена
-                      </button>
-                    ) : !preset && !creating && (
-                      <button type="button" className="icon-button" aria-label={`Удалить команду: ${team.name}`} onClick={() => updateTeam(team.id, { removed: true })}>
-                        <img src="/design/icons/trash.svg" alt="" width="16" height="16" />
-                      </button>
-                    )}
+                    <input
+                      className="team-name-inline"
+                      ref={newTeamId === team.id ? newTeamRef : undefined}
+                      name={team.id}
+                      aria-label={isNew ? 'Название новой команды' : `Название команды: ${originals.get(team.id)}`}
+                      placeholder="Название команды"
+                      value={team.name}
+                      maxLength={100}
+                      aria-invalid={error?.field === team.id || undefined}
+                      aria-describedby={error?.field === team.id ? `team-error-${team.id}` : undefined}
+                      onChange={event => updateTeam(team.id, { name: event.target.value })}
+                      onFocus={event => { nameBeforeEdit.current = event.currentTarget.value; }}
+                      onKeyDown={event => {
+                        if (event.nativeEvent.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        if (event.key === 'Escape') updateTeam(team.id, { name: nameBeforeEdit.current });
+                        event.currentTarget.blur();
+                      }}
+                    />
+                    <button type="button" className="icon-button team-remove"
+                      aria-label={`Удалить команду: ${team.name.trim() || 'Новая команда'}`}
+                      data-tooltip="Удалить команду"
+                      onClick={() => isNew ? cancelNewTeam(team.id) : updateTeam(team.id, { removed: true })}
+                    />
                   </>
                 )}
               </div>
@@ -340,24 +343,26 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
                 <>
                   <DialogTextField
                     className="module-owner-field"
-                    label="Ответственный (опционально)"
                     aria-label={`Ответственный: ${team.name.trim() || 'Новая команда'}`}
                     placeholder="Введите ответственного"
                     value={team.owner || ''}
                     maxLength={100}
                     onValueChange={(owner) => updateTeam(team.id, { owner })}
                   />
-                    <button
-                      type="button"
-                      className="team-switch"
-                      role="switch"
-                      aria-label={team.name.trim() || 'Новая команда'}
-                      aria-checked={selected.includes(team.id)}
-                      onClick={() => setSelected((current) => current.includes(team.id)
-                        ? current.filter((id) => id !== team.id)
-                        : [...current, team.id])}
-                    />
+                  <button
+                    type="button"
+                    className="team-switch"
+                    role="switch"
+                    aria-label={team.name.trim() || 'Новая команда'}
+                    aria-checked={selected.includes(team.id)}
+                    onClick={() => setSelected((current) => current.includes(team.id)
+                      ? current.filter((id) => id !== team.id)
+                      : [...current, team.id])}
+                  />
                 </>
+              )}
+              {error?.field === team.id && (
+                <small className="team-name-error" id={`team-error-${team.id}`} role="alert">{error.message}</small>
               )}
             </div>
           );
@@ -367,11 +372,11 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
           Добавить команду
         </button>
       </fieldset>
-      {renamed && <p className="module-editor-note">Новое название команды появится во всех модулях проекта после сохранения.</p>}
-      {removed.length > 0 && <p className="module-editor-note">После сохранения данные удаленных команд исчезнут из всех модулей рабочей карты.</p>}
+      {renamed && <p className="module-editor-note">Новое название команды появится во всех задачах проекта после сохранения.</p>}
+      {removed.length > 0 && <p className="module-editor-note">После сохранения данные удаленных команд исчезнут из всех задач рабочей карты.</p>}
       <div className="module-editor-actions">
         <button type="button" className="dialog-cancel" onClick={onCancel}>Отмена</button>
-        <button type="submit" className="primary">{module ? 'Сохранить' : 'Создать модуль'}</button>
+        <button type="submit" className="primary">{module ? 'Сохранить' : 'Создать задачу'}</button>
       </div>
     </form>
   );
@@ -426,7 +431,7 @@ export function StatusCell({ period, editable, warning, onSave }) {
             }}
           >
             <img src="/design/icons/tree-comment.svg" alt="" width="16" height="16" />
-            {period.comment && <img className="comment-dot" src="/design/icons/tree-comment-dot.svg" alt="" width="8" height="8" />}
+            {period.comment && <img className="comment-dot" src="/design/icons/tree-comment-dot.svg" alt="" width="6" height="6" />}
           </button>
           {open && (
             <span
@@ -507,7 +512,7 @@ export function ProjectTitle({ name, editable, isNew, onFinishNaming, onSave, on
         label={<WorkspaceIcon name="more" />}
       >
         <button onClick={onSaveVersion}>Сохранить версию</button>
-        <button onClick={onDelete}>Удалить проект</button>
+        <button className="delete-action" onClick={onDelete}>Удалить проект</button>
       </Menu>
     </>
   );
@@ -553,7 +558,7 @@ document.addEventListener(
   (event) => {
     const scroller =
       event.target === document ? document.documentElement : event.target;
-    if (!(scroller instanceof Element) || !scroller.matches('.chart-scroll'))
+    if (!(scroller instanceof Element) || !scroller.matches('.chart-scroll, .project-list'))
       return;
 
     scrollbarHideDelay ??= Number(
@@ -615,6 +620,10 @@ function trackPopoverPosition(popup, anchor, alignEnd = false) {
   const position = () => {
     const gap = 8,
       { left, right, top, bottom } = anchor.getBoundingClientRect();
+    if (popup.classList.contains('event-calendar')) {
+      const room = Math.max(top, innerHeight - bottom) - 2 * gap;
+      popup.style.maxHeight = Math.max(0, room) + 'px';
+    }
     const { offsetWidth: width, offsetHeight: height } = popup;
     const viewportWidth = document.documentElement.clientWidth;
     const x = alignEnd ? right - width : left;
@@ -654,21 +663,39 @@ export function Tooltips() {
       anchor = undefined;
     }
 
-    function show(target, delay) {
+    let cursor;
+    function follow(event) {
+      cursor = event;
+      if (!popup.matches(':popover-open')) return;
+      const left = Math.min(event.clientX - popup.offsetWidth / 2, innerWidth - popup.offsetWidth - 8);
+      popup.style.left = Math.max(8, left) + 'px';
+      popup.style.top = Math.min(event.clientY + 16, innerHeight - popup.offsetHeight - 8) + 'px';
+    }
+
+    function show(target, delay, event) {
       if (!target || target === anchor) return;
       hide();
       anchor = target;
+      cursor = target.matches('.period-bar') ? event : null;
       timer = setTimeout(() => {
         if (!target.isConnected || !target.dataset.tooltip) return hide();
         popup.textContent = target.dataset.tooltip;
         popup.showPopover();
-        stopPositioning = trackPopoverPosition(popup, target);
+        if (cursor) follow(cursor);
+        else stopPositioning = trackPopoverPosition(popup, target);
       }, delay);
     }
 
     const findAnchor = (target) => target?.closest?.('[data-tooltip]');
     document.addEventListener('pointerover', (event) => {
-      if (event.pointerType === 'mouse') show(findAnchor(event.target), 350);
+      if (event.pointerType === 'mouse' && !event.buttons) show(findAnchor(event.target), 350, event);
+    }, options);
+    document.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || event.buttons) return;
+      const bar = event.target.closest?.('.period-bar[data-tooltip]');
+      if (!bar) return;
+      show(bar, 350, event);
+      follow(event);
     }, options);
     document.addEventListener('pointerout', (event) => {
       if (findAnchor(event.target) === anchor && findAnchor(event.relatedTarget) !== anchor) hide();
@@ -731,6 +758,78 @@ function openAnchoredPopover(root, anchor, classes, label, content) {
   anchor.setAttribute('aria-expanded', 'true');
   stopPositioning = trackPopoverPosition(popup, anchor);
   return popup;
+}
+
+function openEventCalendar(field, selected, select) {
+  const month = new Date((selected || today()).slice(0, 7) + '-01T00:00:00Z');
+  const popup = openAnchoredPopover(field.closest('dialog'), field, 'date-calendar event-calendar', 'Выбор даты', `
+    <div class="date-calendar-header">
+      <div class="date-calendar-month" aria-live="polite"></div>
+      <div class="date-calendar-navigation">
+        <button type="button" class="quiet icon-button date-calendar-arrow" data-calendar="prev" aria-label="Предыдущий месяц"></button>
+        <button type="button" class="quiet icon-button date-calendar-arrow" data-calendar="next" aria-label="Следующий месяц"></button>
+      </div>
+    </div>
+    <div class="date-calendar-week">${calendarWeek.map(label => `<span>${label}</span>`).join('')}</div>
+    <div class="date-calendar-days"></div>
+    <div class="date-calendar-footer">
+      <button type="button" class="quiet" data-calendar="reset" ${selected ? '' : 'hidden'}><span>Сбросить дату</span></button>
+      <button type="button" class="secondary" data-calendar="today"><span>Сегодня</span></button>
+    </div>`);
+  if (!popup) return;
+  const days = popup.querySelector('.date-calendar-days');
+  function render() {
+    const current = today();
+    popup.querySelector('.date-calendar-month').textContent = monthHeading(month);
+    days.innerHTML = monthDays(month, (date, label, number) =>
+      `<button type="button" data-calendar-date="${date}" aria-label="${label}" aria-pressed="${date === selected}" ${date === current ? 'aria-current="date"' : ''}><span>${number}</span></button>`);
+  }
+  render();
+  popup.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { calendar, calendarDate } = button.dataset;
+    if (calendar === 'prev' || calendar === 'next') {
+      month.setUTCMonth(month.getUTCMonth() + (calendar === 'prev' ? -1 : 1));
+      render();
+      return;
+    }
+    popup.hidePopover();
+    field.focus({ preventScroll: true });
+    select(calendarDate || (calendar === 'today' ? today() : ''));
+  });
+  days.querySelector(selected ? '[aria-pressed="true"]' : '[aria-current="date"]')?.focus({ preventScroll: true });
+}
+
+export function EventDateField({ initial }) {
+  const [value, setValue] = useState(initial);
+  const pressedOpen = useRef(false);
+  return (
+    <label className="event-date-field">
+      Дата
+      <input type="hidden" name="date" value={value} />
+      <button type="button" aria-haspopup="dialog" aria-expanded="false"
+        onPointerDown={event => {
+          pressedOpen.current = event.currentTarget.getAttribute('aria-expanded') === 'true';
+        }}
+        onClick={event => {
+          event.preventDefault();
+          const field = event.currentTarget;
+          const dismissed = event.detail > 0 && pressedOpen.current && field.getAttribute('aria-expanded') === 'false';
+          pressedOpen.current = false;
+          if (!dismissed) openEventCalendar(field, value, setValue);
+        }}
+        onKeyDown={event => {
+          if (event.key === 'F4' || (event.altKey && event.key === 'ArrowDown')) {
+            event.preventDefault();
+            openEventCalendar(event.currentTarget, value, setValue);
+          }
+        }}
+      >
+        {value ? formatDate(value) : <span className="muted">Выберите дату</span>}
+      </button>
+    </label>
+  );
 }
 
 export function openDateRange(anchor, { start = '', end = '' }, save) {

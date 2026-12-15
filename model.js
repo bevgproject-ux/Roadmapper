@@ -15,6 +15,18 @@ const PRESETS = [
 
 export const isPresetTeam = (id) => PRESETS.some(([presetId]) => presetId === id);
 
+export function displayTeams(teams, activeIds) {
+  const available = PRESETS.map(([id], index) => activeIds.has(id) ? null : index)
+    .filter(index => index !== null);
+  let extra = PRESETS.length;
+  return teams.map(team => {
+    const preset = PRESETS.findIndex(([id]) => id === team.id);
+    if (preset >= 0) return { ...team, color: preset };
+    if (!activeIds.has(team.id)) return team;
+    return { ...team, color: available.shift() ?? extra++ };
+  });
+}
+
 export function restorePresetTeams(map) {
   PRESETS.forEach(([id, name], color) => {
     if (!map.teams.some((team) => team.id === id)) map.teams.push({ id, name, color });
@@ -149,7 +161,8 @@ export function duplicateModule(map, id) {
 }
 
 export function createStage(map, name, modules = []) {
-  map.nodes.push({ id: uuid(), kind: 'epic', name, modules });
+  const stage = { id: uuid(), kind: 'epic', name, modules };
+  map.nodes.push(stage);
 }
 
 export function editEpic(map, moduleId, epicId, name) {

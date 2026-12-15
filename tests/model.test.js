@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   bounds,
   createProject,
+  displayTeams,
   duration,
   needsAttention,
   periodChange,
@@ -77,4 +78,14 @@ test('Периоды включают границы, изменение кра�
   assert.ok(!needsAttention({ ...period, status: 'done' }, '2027-01-01'));
   assert.ok(!needsAttention(period, '2026-12-30'));
   assert.ok(!needsAttention({ ...period, end: '' }, '2027-01-01'));
+});
+
+test('Новые команды получают свободные базовые цвета до дополнительных', () => {
+  const teams = ['data', 'analytics', 'development', 'design', 'a', 'b', 'c', 'd', 'e']
+    .map(id => ({ id, color: 7 }));
+  const colors = ids => displayTeams(teams, new Set(ids)).map(team => team.color);
+  assert.deepEqual(colors(['data', 'development', 'a', 'b', 'c', 'd', 'e']),
+    [3, 2, 1, 0, 0, 2, 4, 5, 6]);
+  assert.deepEqual(colors(['design', 'development', 'analytics', 'data', 'b', 'c', 'd']),
+    [3, 2, 1, 0, 7, 4, 5, 6, 7]);
 });
