@@ -1284,6 +1284,12 @@
     }
   },
   "roadmap": {
+    "print": {
+      "dialogMaxWidthPx": 1520,
+      "commentMaxWidthPx": 320,
+      "commentShadow": "0 1px 0 1px #201A280D, 0 1px 0 2px #201A2808, 0 2px 0 3px #201A2806, 0 2px 0 5px #201A2804, 0 3px 0 7px #201A2803"
+    },
+    "emptyIllustration": { "textColor": "#FFFFFF" },
     "source": "https://www.figma.com/design/KvoWoYspqX10ilTxSqXvXO?node-id=329-4836",
     "colors": {
       "chip-hover": "rgba(7,7,7,0.05)",
@@ -1301,6 +1307,8 @@
       "module-drag-fill": "#E9E9E9",
       "module-drag-shadow": "0 0 16px rgba(0,0,0,0.22)",
       "tree-status-done": "#089E17",
+      "tree-status-done-fill": "#E5F6E8",
+      "tree-status-neutral-fill": "#F1F1F3",
       "backend": "#7C28E3",
       "frontend": "#016EFF",
       "design": "#9C57F1",

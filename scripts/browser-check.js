@@ -1,6 +1,9 @@
 // Запускай только с отдельным тестовым профилем Chrome на порту 9222.
 // Проверка создает проекты и восстанавливает локальные данные в конце.
 import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 const tabs = await (await fetch('http://127.0.0.1:9222/json/list')).json();
 const ws = new WebSocket(
   tabs.find((t) => t.type === 'page').webSocketDebuggerUrl,
@@ -256,11 +259,49 @@ async function pointerDrag(selector, dx) {
   });
 }
 async function pdf() {
-  const result = await send('Page.printToPDF', {
-    preferCSSPageSize: true,
-    printBackground: true,
-  });
-  const content = Buffer.from(result.data, 'base64').toString('latin1');
+  assert.equal(await evaluate(`(() => {
+    const root = document.querySelector('.export-preview');
+    const legend = root.querySelector('.print-legend');
+    return root.querySelector('.map-title-label').textContent === 'Дорожная карта' &&
+      legend.querySelectorAll('.status-label').length === 3 &&
+      [...root.querySelectorAll('.status-label')].every(label => {
+        const done = label.parentElement.dataset.status === 'done';
+        return getComputedStyle(label).backgroundColor === (done ? 'rgb(229, 246, 232)' : 'rgb(241, 241, 243)');
+      }) &&
+      !!legend.querySelector('svg.event-date-line line') &&
+      root.querySelector('.map-event-guides svg.event-date-line')?.getBoundingClientRect().height ===
+        root.querySelector('.map-grid').getBoundingClientRect().height &&
+      [...root.querySelectorAll('.event-date-line')].every(guide =>
+        guide.querySelector('line')?.getAttribute('stroke-dasharray') === '0 8') &&
+      [...root.querySelectorAll('.print-comment')].every(note => {
+        const track = note.parentElement;
+        const bar = track.querySelector('.period-bar')?.getBoundingClientRect();
+        const bounds = track.getBoundingClientRect();
+        const box = note.getBoundingClientRect();
+        return box.left >= bounds.left && box.right <= bounds.right &&
+          box.top >= bounds.top && box.bottom <= bounds.bottom &&
+          (!bar || box.left >= bar.right || box.bottom <= bar.top);
+      });
+  })()`), true);
+
+  const downloadPath = await mkdtemp(join(tmpdir(), 'roadmap-download-'));
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath });
+  await submit();
+  assert.equal(await has('dialog button[aria-busy=true]:disabled .download-spinner'), true);
+  await submit();
+  let files = [];
+  for (let attempt = 0; attempt < 550; attempt++) {
+    const error = await evaluate('document.querySelector(".export-error")?.textContent');
+    assert.ok(!error, error);
+    files = (await readdir(downloadPath)).filter(file => file.endsWith('.pdf'));
+    if (files.length) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.deepEqual(files, ['Пилот.pdf']);
+  assert.equal(await has('.export-dialog'), false);
+  const content = await readFile(join(downloadPath, files[0]), 'latin1');
+  assert.ok(content.startsWith('%PDF-'));
+  assert.ok(content.includes('/Font'));
   assert.match(content, /\/MediaBox \[0 0 1440 810\]/);
   assert.equal((content.match(/\/Type \/Page\b/g) || []).length, 1);
 }
@@ -278,7 +319,7 @@ try {
   await send('Page.navigate', {
     url: process.env.ROADMAP_CHECK_URL || 'http://localhost:8000',
   });
-  await waitFor('.topbar');
+  await waitFor('.application');
   assert.equal(await evaluate(`(async () => {
     const icon = document.querySelector('link[rel=icon]');
     const image = new Image();
@@ -291,7 +332,16 @@ try {
   await send('Page.reload');
   await waitFor('.empty-workspace');
 
-  await createProject('Пилот');
+  const firstName = '.empty-content input';
+  assert.equal(await has('.topbar'), false);
+  await setField(firstName, '   ');
+  assert.equal(await has('.empty-content input:invalid'), true);
+  await setField(firstName, '  Пилот  ');
+  await textButton('Создать проект', '.empty-content button');
+  await waitFor('#map-empty-title');
+  assert.equal((await active()).map.name, 'Пилот');
+  assert.equal(await evaluate("document.querySelector('.project-title-input').value"), 'Пилот');
+  assert.equal(await has('.project-title-input:focus'), false);
   await createProject('Аналитика');
   await click('.project-menu summary');
   await run(`
@@ -332,15 +382,15 @@ try {
   assert.equal(await has('.chart-row'), false);
   assert.equal(await has('.empty-map-action'), true);
   assert.equal(await evaluate("document.querySelector('#map-empty-title').textContent"), 'С чего начнём?');
-  assert.equal(await evaluate("document.querySelectorAll('.map-empty-illustration [data-team]').length"), 4);
   assert.equal(await evaluate(`(() => {
     const stickers = [...document.querySelectorAll('.map-empty-illustration span')];
-    return !document.querySelector('.map-empty-content p').textContent.endsWith('.') &&
+    return stickers.length === 4 && !document.querySelector('.map-empty-content p').textContent.endsWith('.') &&
       stickers.every(item => {
         const style = getComputedStyle(item);
         const chip = document.querySelector('.team-filters [data-team="' + item.dataset.team + '"] .team-dot');
         return style.getPropertyValue('--team-color') === getComputedStyle(chip).getPropertyValue('--team-color') &&
-          style.backgroundColor.endsWith('/ 0.4)') && item.scrollWidth <= item.clientWidth;
+          style.backgroundColor === getComputedStyle(chip).backgroundColor &&
+          style.color === 'rgb(255, 255, 255)' && style.animationName === 'none' && item.scrollWidth <= item.clientWidth;
       });
   })()`), true);
   await click('.empty-stage-action');
@@ -748,7 +798,7 @@ try {
 
   await moduleMenu(epic.id);
   await textButton('Удалить раздел', '.menu[open] button');
-  await textButton('Перенести задачи в карту', 'dialog button');
+  await textButton('Удалить только раздел', 'dialog button');
   assert.equal((await active()).map.nodes.find((node) => node.id === epic.id), undefined);
   assert.equal((await active()).map.nodes.some((node) => node.id === copy.id), true);
   await moduleMenu(copy.id);
@@ -764,7 +814,7 @@ try {
   assert.equal((await active()).map.nodes[1].id, disposable.id);
   await moduleMenu(disposable.id);
   await textButton('Удалить раздел', '.menu[open] button');
-  await textButton('Удалить вместе с задачами', 'dialog button');
+  await textButton('Удалить раздел и задачи', 'dialog button');
   assert.equal(await has(row(copy.id)), false);
   assert.equal(await has(row(disposable.id)), false);
 
@@ -879,8 +929,8 @@ try {
   await click(dateButton);
   await waitFor('.event-calendar:popover-open');
   await click('.event-calendar [data-calendar=next]');
-  const anotherDay = await evaluate("document.querySelector('.event-calendar [data-calendar-date]').dataset.calendarDate");
-  await click('.event-calendar [data-calendar-date]');
+  const anotherDay = await evaluate(`document.querySelector('.event-calendar [data-calendar-date$="-15"]').dataset.calendarDate`);
+  await click('.event-calendar [data-calendar-date$="-15"]');
   assert.equal(await evaluate('document.querySelector("dialog [name=date]").value'), anotherDay);
   await click(dateButton);
   assert.deepEqual(await evaluate(`(() => {
@@ -956,7 +1006,7 @@ try {
   })()`), true);
   await click(dateButton);
   await click('.event-calendar [data-calendar=next]');
-  await click('.event-calendar [data-calendar-date]');
+  await click('.event-calendar [data-calendar-date$="-15"]');
   await submit();
   const eventsBeforeDelete = (await active()).map.events;
   assert.equal(eventsBeforeDelete.find(item => item.name === 'Проверка').date, anotherDay);
@@ -965,7 +1015,8 @@ try {
   assert.deepEqual((await active()).map.events.map(item => item.name), ['Встреча']);
   await click('.undo-button');
   assert.deepEqual((await active()).map.events, eventsBeforeDelete);
-  await click('.undo-button');
+  // Сохраняем событие следующего месяца внутри печатного диапазона.
+  assert.ok(anotherDay >= shifted.start && anotherDay <= lastDate);
 
   await click('.project-actions summary');
   await textButton('Сохранить версию');
@@ -977,41 +1028,67 @@ try {
     saved.map.nodes[0].periods.find((item) => item.id === design.id).comment,
     'Первая выноска',
   );
+  const headerMetrics = () => evaluate(`['.title-group', '.version-icon', '.dataset-toolbar'].map(selector => {
+    const { top, height } = document.querySelector(selector).getBoundingClientRect();
+    return [top, height];
+  })`);
+  const workingHeader = await headerMetrics();
+  assert.equal(await has('.version-menu + .project-actions'), true);
   await click('.version-menu summary');
   await run(`[...document.querySelectorAll('.version-menu button')].find(button => button.querySelector('span')?.textContent === 'Исходная карта').click();`);
   await checkDot('.version-dot');
+  assert.equal(await has('.version-menu + .version-actions'), true);
+  await run(`(() => {
+    const title = document.querySelector('.title-group h1');
+    title.textContent = 'Длинное название проекта '.repeat(4);
+  })()`);
+  assert.deepEqual(await headerMetrics(), workingHeader);
+  await run(`(() => {
+    const title = document.querySelector('.title-group h1');
+    title.textContent = title.title;
+  })()`);
+  assert.deepEqual(await headerMetrics(), workingHeader);
   assert.deepEqual(await checkTeamColumns(), expectedColumns);
   assert.equal(await evaluate('document.querySelector(".version-badge").textContent'), 'Исходная карта');
   assert.equal(await has('.add-module'), false);
   await click('.scale-menu summary');
   await textButton('Вся карта', '.scale-menu button');
-  await run('window.print=()=>{};');
+  await run('window.print=()=>{throw Error("Открылось окно печати")};');
+  await click('.dataset-toolbar [data-team=design]');
   await textButton('Экспорт в PDF');
-  await click('dialog label.check:nth-of-type(1) input');
-  await submit();
-  await waitFor('#print-root .print-content');
-  assert.equal(
-    await evaluate(
-      'document.querySelector(".print-callouts").textContent.includes("Первая выноска")',
-    ),
-    false,
-  );
-  assert.equal(
-    await evaluate(
-      'document.querySelector(".print-callouts").textContent.includes("Вторая выноска")',
-    ),
-    true,
-  );
+  await waitFor('.export-preview .print-sheet');
+  assert.equal(await has('dialog [data-team=design][aria-pressed=true]'), true);
+  assert.equal(await has('dialog .export-comments input:checked'), true);
+  assert.equal(await evaluate(`[...document.querySelectorAll('dialog .row-team')].every(row =>
+    row.querySelector('.team-cell').textContent.includes('Дизайн'))`), true);
+  await textButton('Все команды', 'dialog .team-filters button');
+  assert.equal(await evaluate('document.querySelectorAll("dialog .print-comment").length'), 2);
+  assert.equal(await evaluate(`(() => {
+    const preview = document.querySelector('.export-preview').getBoundingClientRect();
+    const sheet = document.querySelector('dialog .print-sheet').getBoundingClientRect();
+    return sheet.width > 800 && Math.abs(sheet.width / sheet.height - 16 / 9) < 0.001 &&
+      sheet.width <= preview.width + 1 && sheet.height <= preview.height + 1;
+  })()`), true);
+  await click('dialog .export-comments input');
+  assert.equal(await has('dialog .print-comment'), false);
+  await click('dialog [data-team=design]');
   await pdf();
+  assert.equal(await has('.dataset-toolbar [data-team=design][aria-pressed=true]'), true);
+  await textButton('Все команды', '.dataset-toolbar .team-filters button');
   await click('.version-menu summary');
   await textButton('Рабочая карта', '.version-menu button');
+  assert.deepEqual(await headerMetrics(), workingHeader);
   await click('.scale-menu summary');
   await textButton('Квартал', '.scale-menu button');
   await textButton('Экспорт в PDF');
-  await submit();
+  await click('dialog [data-team=design]');
+  await click('dialog .dialog-cancel');
+  assert.equal(await has('.dataset-toolbar [data-team][aria-pressed=true]'), false);
+  await textButton('Экспорт в PDF');
+  assert.equal(await has('dialog .export-comments input:checked'), true);
   assert.equal(
     await evaluate(
-      'document.querySelector(".print-callouts").textContent.includes("Новый комментарий")',
+      '[...document.querySelectorAll(".row-track .print-comment")].map(note => note.textContent).join(" ").includes("Новый комментарий")',
     ),
     true,
   );
@@ -1031,7 +1108,9 @@ try {
     const label = document.querySelector('${row(first.id)} .module-count');
     const status = document.querySelector('${row(design.id)} .status-menu summary');
     return [label.textContent, label.getBoundingClientRect().left - status.getBoundingClientRect().left,
-      getComputedStyle(label).color === getComputedStyle(status).color];
+      getComputedStyle(label).color === getComputedStyle(status).color &&
+      getComputedStyle(label).backgroundColor === getComputedStyle(status).backgroundColor &&
+      getComputedStyle(status).backgroundColor === 'rgb(229, 246, 232)'];
   })()`), ['Готово', 0, true]);
   const workingMap = (await active()).map;
   await click('.version-menu summary');
@@ -1042,7 +1121,10 @@ try {
   assert.equal((await active()).versions[0].id, saved.id);
   await click('.version-actions summary');
   await textButton('Удалить версию', '.version-actions button');
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('dialog button[type=submit]')).color"), 'rgb(227, 37, 37)');
+  assert.deepEqual(await evaluate(`(() => {
+    const style = getComputedStyle(document.querySelector('dialog button[type=submit]'));
+    return [style.backgroundColor, style.color];
+  })()`), ['rgb(227, 37, 37)', 'rgb(255, 255, 255)']);
   await submit();
   assert.equal(await has('.version-dot'), false);
   assert.equal((await active()).versions.some(v => v.id === saved.id), false);
@@ -1058,6 +1140,7 @@ try {
     'Chrome: два проекта, перезагрузка, команды, дублирование, перенос строк и полос, события, снимок и одностраничный PDF 16:9 проверены.',
   );
 } finally {
+  await send('Browser.setDownloadBehavior', { behavior: 'default' }).catch(() => {});
   if (original !== undefined)
     await run(
       original === null

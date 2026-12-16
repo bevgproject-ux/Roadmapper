@@ -111,15 +111,16 @@ export function Dialog({ title, onClose, children, className = '' }) {
   );
 }
 
-export function DialogActions({ onClose, label = 'Сохранить', destructive = false, children }) {
+export function DialogActions({ onClose, busy = false, cancelLabel = 'Отмена', label = 'Сохранить', destructive = false, children }) {
   return (
     <footer className="dialog-actions">
       {children}
       <button type="button" className="dialog-cancel" onClick={onClose}>
-        Отмена
+        {cancelLabel}
       </button>
-      <button className={destructive ? 'delete-action' : 'primary'} type="submit">
-        {label}
+      <button className={destructive ? 'delete-action' : 'primary'} type="submit"
+        disabled={busy} aria-busy={busy || undefined}>
+        {busy ? <><span className="download-spinner" aria-hidden="true" />Скачивание…</> : label}
       </button>
     </footer>
   );
@@ -244,7 +245,7 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
     for (const team of active) {
       const key = team.name.trim().toLocaleLowerCase('ru');
       if (!key || names.has(key)) {
-        setError({ field: team.id, message: key ? 'Команда с таким названием уже есть' : 'Введите название команды' });
+        setError({ field: team.id, message: key ? 'Команда с\u00a0таким названием уже есть' : 'Введите название команды' });
         event.currentTarget.elements.namedItem(team.id)?.focus();
         return;
       }
@@ -372,8 +373,8 @@ export function ModuleEditor({ module, teams, initial, onSave, onCancel }) {
           Добавить команду
         </button>
       </fieldset>
-      {renamed && <p className="module-editor-note">Новое название команды появится во всех задачах проекта после сохранения.</p>}
-      {removed.length > 0 && <p className="module-editor-note">После сохранения данные удаленных команд исчезнут из всех задач рабочей карты.</p>}
+      {renamed && <p className="module-editor-note">Новое название команды появится во&nbsp;всех задачах проекта после&nbsp;сохранения.</p>}
+      {removed.length > 0 && <p className="module-editor-note">После&nbsp;сохранения данные удаленных команд исчезнут из&nbsp;всех задач рабочей карты.</p>}
       <div className="module-editor-actions">
         <button type="button" className="dialog-cancel" onClick={onCancel}>Отмена</button>
         <button type="submit" className="primary">{module ? 'Сохранить' : 'Создать задачу'}</button>
@@ -459,62 +460,52 @@ export function StatusCell({ period, editable, warning, onSave }) {
   );
 }
 
-export function ProjectTitle({ name, editable, isNew, onFinishNaming, onSave, onSaveVersion, onDelete }) {
+export function ProjectTitle({ name, editable, isNew, onFinishNaming, onSave }) {
   const titleRef = useRef(null);
   useLayoutEffect(() => {
     const field = titleRef.current;
     if (field && field !== document.activeElement) field.value = isNew ? '' : name;
   }, [name, isNew, editable]);
-  if (!editable) return <h1>{name}</h1>;
+  if (!editable) return <h1 title={name}>{name}</h1>;
 
   return (
-    <>
-      <h1>
-        <input
-          ref={titleRef}
-          className="project-title-input"
-          aria-label="Название проекта"
-          defaultValue={isNew ? '' : name}
-          placeholder="Введите название проекта"
-          autoFocus={isNew}
-          onPointerDown={(event) => {
+    <h1>
+      <input
+        ref={titleRef}
+        className="project-title-input"
+        aria-label="Название проекта"
+        defaultValue={isNew ? '' : name}
+        placeholder="Введите название проекта"
+        autoFocus={isNew}
+        onPointerDown={(event) => {
+          const field = event.currentTarget;
+          if (event.button !== 0 || field === document.activeElement) return;
+          event.preventDefault();
+          field.focus();
+        }}
+        onFocus={(event) => {
+          const field = event.currentTarget;
+          field.setSelectionRange(field.value.length, field.value.length);
+        }}
+        maxLength={100}
+        onBlur={(event) => {
+          const field = event.currentTarget;
+          const value = field.value.trim();
+          field.value = value && value !== name && onSave(value) ? value : name;
+          if (isNew) onFinishNaming();
+        }}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Enter') event.currentTarget.blur();
+          if (event.key === 'Escape') {
+            event.stopPropagation();
             const field = event.currentTarget;
-            if (event.button !== 0 || field === document.activeElement) return;
-            event.preventDefault();
-            field.focus();
-          }}
-          onFocus={(event) => {
-            const field = event.currentTarget;
-            field.setSelectionRange(field.value.length, field.value.length);
-          }}
-          maxLength={100}
-          onBlur={(event) => {
-            const field = event.currentTarget;
-            const value = field.value.trim();
-            field.value = value && value !== name && onSave(value) ? value : name;
-            if (isNew) onFinishNaming();
-          }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (event.key === 'Enter') event.currentTarget.blur();
-            if (event.key === 'Escape') {
-              event.stopPropagation();
-              const field = event.currentTarget;
-              field.value = name;
-              field.blur();
-            }
-          }}
-        />
-      </h1>
-      <Menu
-        className="project-actions menu-icon"
-        title="Действия с проектом"
-        label={<WorkspaceIcon name="more" />}
-      >
-        <button onClick={onSaveVersion}>Сохранить версию</button>
-        <button className="delete-action" onClick={onDelete}>Удалить проект</button>
-      </Menu>
-    </>
+            field.value = name;
+            field.blur();
+          }
+        }}
+      />
+    </h1>
   );
 }
 

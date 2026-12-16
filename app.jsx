@@ -1,6 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { flushSync } from 'react-dom';
 import {
   STORAGE_KEY,
   STATUSES,
@@ -93,7 +92,7 @@ function loadWorkspace() {
   } catch {
     return {
       workspace: emptyWorkspace,
-      error: 'Не удалось прочитать данные браузера.',
+      error: 'Не\u00a0удалось прочитать данные браузера.',
     };
   }
 }
@@ -264,6 +263,10 @@ function MapIcon({name}) {
 }
 
 const modulePlural = new Intl.PluralRules('ru');
+function formatDescription(text) {
+  return text.replace(/(?<![\p{L}\p{N}_-])(в|во|к|ко|с|со|у|о|об|обо|на|по|из|из-за|из-под|за|до|от|ото|для|без|при|про|под|подо|над|перед|через|вне|после|между|около|вместо|против|вокруг|и|а|но|или|не|ни) +(?=\S)/giu, '$1\u00a0');
+}
+
 function moduleCount(count) {
   const forms = { one: 'задача', few: 'задачи', many: 'задач' };
   return count + ' ' + forms[modulePlural.select(count)];
@@ -558,6 +561,7 @@ function Chart({
   onShowAllTeams,
   onEditorChange,
   print = false,
+  showComments,
 }) {
   const range = bounds(map, date, print);
   const emptyChart = !print && map.nodes.length === 0;
@@ -882,7 +886,8 @@ function Chart({
         {(eventDays.size > 0 || emptyChart) && (
           <div className="map-event-guides" aria-hidden="true">
             {[...eventDays].map(([value, { offset }]) => (
-              <span key={value} className="event-date-line" style={{ left: `${offset}%` }} />
+              print ? <PrintEventLine key={value} offset={offset} /> :
+                <span key={value} className="event-date-line" style={{ left: `${offset}%` }} />
             ))}
             {emptyChart && <TodayLine offset={dateOffset} />}
           </div>
@@ -953,13 +958,13 @@ function Chart({
                       />
                       {print && <div className="duration">{duration(period) || '—'}</div>}
                       {print ? (
-                        <span>{STATUSES[period.status]}</span>
+                        <PrintStatus status={period.status} />
                       ) : (
                         <StatusCell
                           period={period}
                           editable={editable}
                           warning={needsAttention(period, date)
-                            ? period.end < date ? 'Плановый срок завершился' : 'Работа по плану еще не начата'
+                            ? period.end < date ? 'Плановый срок завершился' : 'Работа по\u00a0плану еще не\u00a0начата'
                             : ''}
                           onSave={(status) =>
                             status
@@ -996,7 +1001,7 @@ function Chart({
                           ) : (
                             <span className="module-copy">
                               <span className="module-name">{module.name}</span>
-                              {module.description && <small className="module-description">{module.description}</small>}
+                              {module.description && <small className="module-description">{formatDescription(module.description)}</small>}
                             </span>
                           )}
                         </button>
@@ -1066,6 +1071,9 @@ function Chart({
                       scrollRef={scrollRef}
                     />
                   )}
+                  {print && isTeam && showComments && period.comment && (
+                    <aside className="print-comment">{formatDescription(period.comment)}</aside>
+                  )}
                 </div>
               </div>
             </React.Fragment>
@@ -1122,7 +1130,7 @@ function Chart({
               ))}
             </div>
             <h2 id="map-empty-title">С чего начнём?</h2>
-            <p>Добавь первую задачу и задай сроки по командам. Или начни с крупного раздела</p>
+            <p>Добавь первую задачу и&nbsp;задай сроки по&nbsp;командам. Или&nbsp;начни с&nbsp;крупного раздела</p>
             <div className="map-empty-actions">
               <button className="workspace-pill workspace-primary empty-map-action" type="button" onClick={(event) => openModuleDialog(event)}>
                 <Icon name="plus" />
@@ -1140,98 +1148,174 @@ function Chart({
   );
 }
 
-const printElement = document.querySelector('#print-root');
-const printRoot = createRoot(printElement);
-
-async function exportMap(map, version, included) {
-  const comments = modulesOf(map).flatMap((module) =>
-    included.has(module.id)
-      ? module.periods
-          .filter((period) => period.comment)
-          .map((period) => ({
-            period,
-            module,
-            team: map.teams.find((team) => team.id === period.teamId),
-          }))
-      : [],
+function PrintStatus({ status }) {
+  return (
+    <span className="status-cell" data-status={status}>
+      <span className="status-label">{formatDescription(STATUSES[status])}</span>
+    </span>
   );
-  flushSync(() =>
-    printRoot.render(
-      <div className="print-sheet">
-        <article className="print-content">
-          <header className="print-title">
-            <h1>{map.name}</h1>
-            {version && (
-              <p>
-                {version.name} · {formatDate(version.savedAt.slice(0, 10))}
-              </p>
-            )}
-          </header>
-          <Chart map={map} date={today()} print />
-          {comments.length > 0 && (
-            <section className="print-callouts" aria-label="Комментарии">
-              {comments.map(({ period, module, team }) => (
-                <aside key={period.id} style={teamColor(team)}>
-                  <b>
-                    {team.name} <small>· {module.name}</small>
-                  </b>
-                  <span>{period.comment}</span>
-                </aside>
-              ))}
-            </section>
-          )}
-        </article>
-      </div>,
-    ),
-  );
-  printElement.classList.add('measuring');
-  await document.fonts.ready;
-  const content = printElement.querySelector('.print-content');
-  const sheet = printElement.querySelector('.print-sheet');
-  const area = getComputedStyle(sheet);
-  const height =
-    sheet.clientHeight -
-    parseFloat(area.paddingTop) -
-    parseFloat(area.paddingBottom);
-  content.style.transform = `scale(${Math.min(1, height / content.scrollHeight)})`;
-  printElement.classList.remove('measuring');
-  window.print();
 }
 
-function ExportForm({ map, version, onClose }) {
-  const commentModules = modulesOf(map).filter((module) =>
-    module.periods.some((period) => period.comment),
-  );
+function PrintEventLine({ offset }) {
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        const picked = new Set(
-          new FormData(event.currentTarget).getAll('comments'),
-        );
-        onClose();
-        exportMap(map, version, picked);
-      }}
-    >
-      {commentModules.length ? (
-        <fieldset>
-          <legend>Включить пояснения</legend>
-          {commentModules.map((module) => (
-            <label className="check" key={module.id}>
-              <input
-                type="checkbox"
-                name="comments"
-                value={module.id}
-                defaultChecked
-              />
-              {module.name}
-            </label>
-          ))}
-        </fieldset>
-      ) : (
-        <p className="muted">В этой карте нет комментариев.</p>
+    <svg className="event-date-line" aria-hidden="true" width="2" height="100%"
+      style={offset == null ? undefined : { left: `${offset}%` }}>
+      <line x1="1" x2="1" y1="3" y2="100%" stroke="currentColor"
+        strokeWidth="2" strokeLinecap="round" strokeDasharray="0 8" />
+    </svg>
+  );
+}
+
+function PrintLegend() {
+  return (
+    <section className="print-legend" aria-label="Легенда">
+      {Object.keys(STATUSES).map(status => <PrintStatus key={status} status={status} />)}
+      <span><PrintEventLine />Событие</span>
+      <span><i className="today-line" />Сегодня</span>
+    </section>
+  );
+}
+
+function positionPrintComments(content) {
+  for (const note of content.querySelectorAll('.print-comment')) {
+    const track = note.parentElement;
+    const bar = track.querySelector('.period-bar');
+    if (!bar) {
+      track.classList.remove('comment-above');
+      note.style.marginLeft = '';
+      continue;
+    }
+    const end = bar.offsetLeft + bar.offsetWidth;
+    const gap = 12;
+    const above = end + gap + note.offsetWidth + gap > track.clientWidth;
+    track.classList.toggle('comment-above', above);
+    note.style.marginLeft = above
+      ? Math.max(gap, Math.min(end, track.clientWidth - gap) - note.offsetWidth) + 'px'
+      : end + gap + 'px';
+  }
+}
+
+function TeamFilters({ teams, selected, onSelect }) {
+  return (
+    <div className="team-filters" role="group" aria-label="Команды">
+      {teams.length > 0 && (
+        <button type="button" className="workspace-pill" aria-pressed={!selected} onClick={() => onSelect('')}>
+          Все команды
+        </button>
       )}
-      <DialogActions onClose={onClose} label="Экспортировать" />
+      {teams.map(({ id, name, color }) => (
+        <button type="button" className="workspace-pill" key={id} data-team={id} aria-pressed={selected === id} onClick={() => onSelect(id)}>
+          <span className="team-dot" style={teamColor({ color })} />
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function fitPrintSheet(sheet) {
+  const content = sheet.querySelector('.print-content');
+  positionPrintComments(content);
+  const area = getComputedStyle(sheet);
+  const height = sheet.clientHeight - parseFloat(area.paddingTop) - parseFloat(area.paddingBottom);
+  content.style.transform = `scale(${Math.min(1, height / content.scrollHeight)})`;
+}
+
+function ExportForm({ map, version, teams, initialTeam, onClose }) {
+  const [teamId, setTeamId] = useState(initialTeam);
+  const [showComments, setShowComments] = useState(true);
+  const previewRef = useRef(null);
+  const sheetRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const preview = previewRef.current;
+    const sheet = sheetRef.current;
+    function resize() {
+      if (!preview.clientWidth) return;
+      fitPrintSheet(sheet);
+      const scale = Math.min(preview.clientWidth / sheet.offsetWidth, preview.clientHeight / sheet.offsetHeight);
+      preview.style.setProperty('--preview-scale', scale);
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(preview);
+    resize();
+    document.fonts.ready.then(resize);
+    return () => observer.disconnect();
+  }, [teamId, showComments]);
+
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState('');
+  const request = useRef(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  async function exportPage(event) {
+    event.preventDefault();
+    if (request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setDownloading(true);
+    setError('');
+    try {
+      await document.fonts.ready;
+      if (controller.signal.aborted) return;
+      fitPrintSheet(sheetRef.current);
+      const response = await fetch('/api/export-pdf', {
+        method: 'POST',
+        headers: { 'X-Roadmap-Export': '1' },
+        body: sheetRef.current.outerHTML,
+        signal: controller.signal,
+      });
+      if (response.status === 503) {
+        setError('Для экспорта PDF нужен Google Chrome.');
+        return;
+      }
+      if (!response.ok || response.headers.get('content-type') !== 'application/pdf') {
+        throw new Error('PDF export failed');
+      }
+      const file = await response.blob();
+      if (controller.signal.aborted) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = (map.name.trim() || 'Дорожная карта').replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      onClose();
+    } catch {
+      if (!controller.signal.aborted) setError('Не удалось скачать PDF. Попробуй еще раз.');
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setDownloading(false);
+    }
+  }
+
+  return (
+    <form onSubmit={exportPage}>
+      <div className="export-settings" inert={downloading}>
+        <TeamFilters teams={teams} selected={teamId} onSelect={setTeamId} />
+        <label className="export-comments">
+          <input type="checkbox" role="switch" className="team-switch"
+            checked={showComments} onChange={event => setShowComments(event.target.checked)} />
+          Показывать комментарии
+        </label>
+      </div>
+      <div className="export-preview" ref={previewRef} aria-label="Предпросмотр PDF">
+        <div className="print-sheet" ref={sheetRef} inert>
+          <article className="print-content">
+            <header className="print-title">
+              <div>
+                <span className="map-title-label">Дорожная карта</span>
+                <h1>{formatDescription(map.name)}</h1>
+                {version && <p>{formatDescription(version.name)} · {formatDate(version.savedAt.slice(0, 10))}</p>}
+              </div>
+              <PrintLegend />
+            </header>
+            <Chart map={map} date={today()} print teamId={teamId} showComments={showComments} />
+          </article>
+        </div>
+      </div>
+      <DialogActions onClose={onClose} busy={downloading} label="Экспортировать PDF" cancelLabel="Отменить">
+        {error && <span role="alert" className="export-error">{formatDescription(error)}</span>}
+      </DialogActions>
     </form>
   );
 }
@@ -1248,7 +1332,7 @@ const DIALOG_TITLES = {
   deleteModule: 'Удалить задачу?',
   version: 'Сохранить версию',
   event: 'Событие',
-  export: 'Экспорт PDF',
+  export: 'Экспорт в PDF',
 };
 
 function AddToStageForm({ stages, onSubmit, onClose }) {
@@ -1312,7 +1396,7 @@ function Application() {
       return true;
     } catch {
       setError(
-        'Не удалось сохранить изменения. Проверь доступ к хранилищу браузера.',
+        'Не\u00a0удалось сохранить изменения. Проверь доступ к\u00a0хранилищу браузера.',
       );
       return false;
     }
@@ -1371,11 +1455,17 @@ function Application() {
     return true;
   }
 
-  function createRoadmap() {
-    const created = createProject('Новый проект');
-    created.map.untitled = true;
+  function createRoadmap(name) {
+    const created = createProject(name || 'Новый проект');
+    if (!name) created.map.untitled = true;
     created.versions.push(snapshot(created.map, 'Версия 28.09.2026', '2026-09-28T00:00:00Z'));
-    if (select(created.id, [...workspace.projects, created])) setNewProjectId(created.id);
+    if (select(created.id, [...workspace.projects, created]) && !name) setNewProjectId(created.id);
+  }
+
+  function submitFirstProject(event) {
+    event.preventDefault();
+    const name = event.currentTarget.elements.projectName.value.trim();
+    if (name) createRoadmap(name);
   }
 
   function saveComment(text) {
@@ -1497,38 +1587,38 @@ function Application() {
         return <AddToStageForm stages={dialog.stages} onSubmit={submitDialog} onClose={close} />;
       case 'deleteModule':
         return (
-          <form onSubmit={submitDialog}>
-            <p>Удалить «{dialog.module.name}» и ее дорожки?</p>
+          <form className="delete-dialog" onSubmit={submitDialog}>
+            <p>Задача «{formatDescription(dialog.module.name)}» будет удалена вместе со&nbsp;сроками и&nbsp;статусами всех участвующих команд.</p>
             <DialogActions destructive onClose={close} label="Удалить задачу" />
           </form>
         );
       case 'deleteEpic':
         return (
-          <form onSubmit={submitDialog}>
-            <p>Что сделать с задачами раздела «{dialog.epic.name}»?</p>
+          <form className="delete-dialog" onSubmit={submitDialog}>
+            <p>Можно удалить раздел вместе со&nbsp;всеми его задачами или&nbsp;сохранить задачи на&nbsp;дорожной карте вне&nbsp;раздела. В&nbsp;этом случае сроки и&nbsp;статусы команд сохранятся.</p>
             <div className="dialog-actions stage-actions">
               <button type="button" className="dialog-cancel" onClick={close}>Отмена</button>
-              <button type="submit" value="keep">Перенести задачи в карту</button>
-              <button type="submit" className="delete-action" value="delete">Удалить вместе с задачами</button>
+              <button type="submit" value="keep">Удалить только раздел</button>
+              <button type="submit" className="delete-action" value="delete">Удалить раздел и задачи</button>
             </div>
           </form>
         );
       case 'deleteVersion':
         return (
-          <form onSubmit={submitDialog}>
-            <p>Версия «{dialog.version.name}» будет удалена без возможности восстановления. Рабочая карта сохранится.</p>
+          <form className="delete-dialog" onSubmit={submitDialog}>
+            <p>Версия «{formatDescription(dialog.version.name)}» будет удалена без&nbsp;возможности восстановления. Рабочая карта сохранится.</p>
             <DialogActions destructive onClose={close} label="Удалить версию" />
           </form>
         );
       case 'deleteProject':
         return (
-          <form onSubmit={submitDialog}>
-            <p>Удалить «{project.map.name}»? Данные проекта и все его версии будут удалены без возможности восстановления.</p>
+          <form className="delete-dialog" onSubmit={submitDialog}>
+            <p>Проект «{formatDescription(project.map.name)}» и&nbsp;все его данные будут удалены. Восстановить проект не&nbsp;получится.</p>
             <DialogActions destructive onClose={close} label="Удалить проект" />
           </form>
         );
       case 'export':
-        return <ExportForm map={displayMap} version={version} onClose={close} />;
+        return <ExportForm map={displayMap} version={version} teams={activeTeams} initialTeam={visibleTeam} onClose={close} />;
     }
     return (
       <form onSubmit={submitDialog}>
@@ -1586,12 +1676,17 @@ function Application() {
   return (
     <div className="application">
       <Tooltips />
-      <header className="topbar">
+      {workspace.projects.length > 0 && <header className="topbar">
         <div className="project-nav">
-          <span className="brand">
+          <button
+            type="button"
+            className="brand"
+            aria-label="Открыть последний созданный проект"
+            disabled={editorOpen}
+            onClick={() => select(workspace.projects.at(-1).id)}
+          >
             <WorkspaceIcon name="logo" size={32} />
-          </span>
-          {workspace.projects.length > 0 && (
+          </button>
             <Menu
               className="project-menu"
               label={
@@ -1616,10 +1711,9 @@ function Application() {
                 ))}
               </div>
             </Menu>
-          )}
         </div>
         <div className="top-actions">
-          <button className="workspace-pill workspace-primary" disabled={editorOpen} onClick={createRoadmap}>
+          <button className="workspace-pill workspace-primary" disabled={editorOpen} onClick={() => createRoadmap()}>
             <WorkspaceIcon name="new-project" />
             Новый проект
           </button>
@@ -1631,7 +1725,7 @@ function Application() {
             А
           </span>
         </div>
-      </header>
+      </header>}
       {error && (
         <div role="alert" className="error-banner">
           {error}
@@ -1639,23 +1733,17 @@ function Application() {
       )}
       {!map ? (
         <main className="empty-workspace">
-          <div className="empty-content">
-            <span className="empty-icon">
-              <Icon name="logo" />
-            </span>
-            <h1>Дорожные карты</h1>
-            <p>
-              Создай проект, чтобы собрать задачи, команды и сроки на одной
-              карте.
+          <form className="empty-content" onSubmit={submitFirstProject}>
+            <WorkspaceIcon name="logo" size={64} />
+            <h1>Над&nbsp;каким проектом работаешь?</h1>
+            <p id="project-intro">
+              В&nbsp;Дорожке можно собрать этапы, модули и&nbsp;сроки проекта на&nbsp;одной карте.
+              Для&nbsp;начала дай проекту имя.
             </p>
-            <button
-              className="primary"
-              onClick={createRoadmap}
-            >
-              <Icon name="plus" />
-              Создать дорожку
-            </button>
-          </div>
+            <input name="projectName" aria-label="Название проекта" placeholder="Название проекта"
+              aria-describedby="project-intro" required pattern=".*\S.*" maxLength={100} autoFocus />
+            <button className="primary" type="submit">Создать проект</button>
+          </form>
         </main>
       ) : (
         <main className="workspace">
@@ -1669,8 +1757,6 @@ function Application() {
                   editable={editable}
                   isNew={newProjectId === project.id}
                   onFinishNaming={() => setNewProjectId('')}
-                  onSaveVersion={() => setDialog({ type: 'version' })}
-                  onDelete={() => setDialog({ type: 'deleteProject', projectId: project.id })}
                   onSave={(name) =>
                     commit((map) => {
                       map.name = name;
@@ -1688,6 +1774,14 @@ function Application() {
                     setToday((value) => value + 1);
                   }}
                 />
+                {editable && (
+                  <Menu className="project-actions menu-icon" title="Действия с проектом" label={<WorkspaceIcon name="more" />}>
+                    <button onClick={() => setDialog({ type: 'version' })}>Сохранить версию</button>
+                    <button className="delete-action" onClick={() => setDialog({ type: 'deleteProject', projectId: project.id })}>
+                      Удалить проект
+                    </button>
+                  </Menu>
+                )}
                 {version && (
                   <Menu className="version-actions menu-icon" title="Действия с версией" label={<WorkspaceIcon name="more" />}>
                     <button className="delete-action" onClick={() => setDialog({ type: 'deleteVersion', version })}>
@@ -1703,19 +1797,7 @@ function Application() {
             </button>
           </header>
           <div className="dataset-toolbar">
-            <div className="team-filters" role="group" aria-label="Команды">
-              {activeTeams.length > 0 && (
-                <button className="workspace-pill" aria-pressed={!visibleTeam} onClick={() => setTeamFilter('')}>
-                  Все команды
-                </button>
-              )}
-              {activeTeams.map(({ id, name, color }) => (
-                <button className="workspace-pill" key={id} data-team={id} aria-pressed={visibleTeam === id} onClick={() => setTeamFilter(id)}>
-                  <span className="team-dot" style={teamColor({ color })} />
-                  {name}
-                </button>
-              ))}
-            </div>
+            <TeamFilters teams={activeTeams} selected={visibleTeam} onSelect={setTeamFilter} />
             <div className="map-tools">
               <button
                 type="button"
@@ -1767,6 +1849,7 @@ function Application() {
       {dialog && (
         <Dialog
           key={dialog.type}
+          className={dialog.type === 'export' ? 'export-dialog' : ''}
           title={DIALOG_TITLES[dialog.type]}
           onClose={close}
         >
